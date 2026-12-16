@@ -1,15 +1,42 @@
 {
-  "name": "personal-organizer-root",
-  "version": "1.0.0",
-  "description": "All-in-One Personal Organizer",
+  "name": "personal-organizer",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
-    "start:backend": "cd backend && npm start",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "build:frontend": "cd frontend && npm run build",
-    "db:init": "cd backend && npm run db:init",
-    "test": "cd backend && npm test",
-    "test:backend": "cd backend && npm test"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "db:generate": "bunx prisma generate",
+    "db:push": "bunx prisma db push",
+    "db:reset": "bunx prisma db push --force-reset && bun run db:seed",
+    "db:seed": "bun prisma/seed.ts",
+    "db:studio": "bunx prisma studio"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^1.2.18",
+    "@auth/prisma-adapter": "^2.9.0",
+    "@prisma/client": "^6.8.0",
+    "ai": "^4.3.16",
+    "bcryptjs": "^3.0.2",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.0",
+    "next-auth": "5.0.0-beta.25",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "stripe": "^18.1.0",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "prisma": "^6.8.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3"
   }
 }

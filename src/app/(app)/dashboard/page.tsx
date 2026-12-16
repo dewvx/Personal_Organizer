@@ -1,0 +1,244 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import {
+  ScanLine,
+  Wallet as WalletIcon,
+  ArrowUpRight,
+  ArrowDownRight,
+  Sparkles,
+  Receipt,
+} from 'lucide-react';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic';
+
+function formatBaht(value: number) {
+  return new Intl.NumberFormat('th-TH', {
+    style: 'currency',
+    currency: 'THB',
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect('/login');
+  }
+
+  const userId = session.user.id;
+  const now = new Date();
+  const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+  const [wallets, monthTransactions, recentTransactions] = await Promise.all([
+    prisma.wallet.findMany({
+      where: { userId, isArchived: false },
+      orderBy: { sortOrder: 'asc' },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        transactionDate: { gte: startOfMonth },
+        type: { in: ['income', 'expense'] },
+      },
+      select: { type: true, amount: true },
+    }),
+    prisma.transaction.findMany({
+      where: { userId },
+      orderBy: [{ transactionDate: 'desc' }, { createdAt: 'desc' }],
+      take: 10,
+      include: {
+        category: { select: { name: true, color: true } },
+        wallet: { select: { name: true } },
+      },
+    }),
+  ]);
+
+  const totalBalance = wallets.reduce((sum, w) => sum + Number(w.balance), 0);
+
+  let monthlyIncome = 0;
+  let monthlyExpense = 0;
+  for (const tx of monthTransactions) {
+    const amt = Number(tx.amount);
+    if (tx.type === 'income') monthlyIncome += amt;
+    if (tx.type === 'expense') monthlyExpense += amt;
+  }
+  const monthlyNet = monthlyIncome - monthlyExpense;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Top Banner & Quick CTA */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Gemini Vision + Auto-Categorization</span>
+          </div>
+          <h1 className="mt-2 text-2xl font-bold">
+            สวัสดี, {session.user.name || 'ผู้ใช้งาน'}
+          </h1>
+          <p className="mt-1 text-sm text-indigo-100">
+            อัปโหลดสลิปโอนเงินหรือใบเสร็จ ให้ AI อ่านยอดและเลือกหมวดหมู่ให้อัตโนมัติในไม่กี่วินาที
+          </p>
+        </div>
+
+        <Link
+          href="/scan"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+        >
+          <ScanLine className="h-4 w-4" />
+          <span>สแกนสลิป / ใบเสร็จเลย</span>
+        </Link>
+      </div>
+
+      {/* Summary KPIs */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>ยอดเงินรวมทุกกระเป๋า</span>
+            <WalletIcon className="h-4 w-4 text-indigo-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">{formatBaht(totalBalance)}</p>
+          <p className="mt-1 text-xs text-slate-500">ทั้งหมด {wallets.length} กระเป๋าเงิน</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>รายรับเดือนนี้</span>
+            <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-emerald-600">
+            {formatBaht(monthlyIncome)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">ตั้งแต่ต้นเดือนปัจจุบัน</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>รายจ่ายเดือนนี้</span>
+            <ArrowDownRight className="h-4 w-4 text-rose-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-rose-600">
+            {formatBaht(monthlyExpense)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">ตั้งแต่ต้นเดือนปัจจุบัน</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>เงินคงเหลือสุทธิเดือนนี้</span>
+            <Sparkles className="h-4 w-4 text-violet-600" />
+          </div>
+          <p
+            className={`mt-2 text-2xl font-bold ${
+              monthlyNet >= 0 ? 'text-slate-900' : 'text-rose-600'
+            }`}
+          >
+            {formatBaht(monthlyNet)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">รายรับ - รายจ่ายเดือนนี้</p>
+        </div>
+      </div>
+
+      {/* Wallets List */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-slate-900">กระเป๋าเงินของคุณ</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {wallets.map((wallet) => (
+            <div
+              key={wallet.id}
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-slate-800">{wallet.name}</span>
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: wallet.color }}
+                />
+              </div>
+              <p className="mt-2 text-xl font-bold text-slate-900">
+                {formatBaht(Number(wallet.balance))}
+              </p>
+              <p className="mt-0.5 text-xs uppercase text-slate-400">{wallet.type}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Recent Transactions */}
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-base font-bold text-slate-900">รายการล่าสุด</h2>
+          </div>
+          <Link
+            href="/scan"
+            className="text-xs font-semibold text-indigo-600 hover:underline"
+          >
+            + สแกนเพิ่ม
+          </Link>
+        </div>
+
+        {recentTransactions.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm font-medium text-slate-600">
+              ยังไม่มีรายการธุรกรรมในระบบ
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              ลองกดปุ่ม &ldquo;สแกนสลิป / ใบเสร็จเลย&rdquo; เพื่อทดสอบบันทึกด้วย Gemini AI
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {recentTransactions.map((tx) => {
+              const amount = Number(tx.amount);
+              const isExpense = tx.type === 'expense';
+              return (
+                <div
+                  key={tx.id}
+                  className="flex items-center justify-between gap-4 px-5 py-3.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {tx.merchant || tx.note || 'รายการไม่ระบุชื่อ'}
+                      </p>
+                      {tx.source === 'ai_slip' && (
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                          AI Slip
+                        </span>
+                      )}
+                      {tx.category && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
+                          style={{ backgroundColor: tx.category.color }}
+                        >
+                          {tx.category.name}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {tx.transactionDate.toISOString().slice(0, 10)} • {tx.wallet.name}
+                      {tx.referenceCode ? ` • Ref: ${tx.referenceCode}` : ''}
+                    </p>
+                  </div>
+
+                  <p
+                    className={`shrink-0 text-sm font-bold ${
+                      isExpense ? 'text-rose-600' : 'text-emerald-600'
+                    }`}
+                  >
+                    {isExpense ? '-' : '+'}
+                    {formatBaht(amount)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

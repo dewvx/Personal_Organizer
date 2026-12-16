@@ -1,0 +1,354 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ====================================================================
+// Enums
+// ====================================================================
+
+enum EntryStatus {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+enum EntryPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum TransactionType {
+  income
+  expense
+  transfer
+}
+
+enum CategoryType {
+  expense
+  income
+  general
+}
+
+enum TransactionSource {
+  manual
+  ai_slip
+  dorm_settle
+}
+
+// ====================================================================
+// NextAuth v5 & Billing Models
+// ====================================================================
+
+model User {
+  id                     String    @id @default(cuid())
+  name                   String?
+  email                  String    @unique
+  emailVerified          DateTime?
+  image                  String?
+  passwordHash           String?
+  isPro                  Boolean   @default(false)
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+  dormModeEnabled        Boolean   @default(false)
+  aiScanCountMonth       Int       @default(0)
+  aiScanResetAt          DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  accounts       Account[]
+  sessions       Session[]
+  categories     Category[]
+  wallets        Wallet[]
+  transactions   Transaction[]
+  monthlyBudgets MonthlyBudget[]
+  entries        Entry[]
+  notes          Note[]
+  reminders      Reminder[]
+  dormFriends    DormFriend[]
+  dormBills      DormBill[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ====================================================================
+// Personal Organizer Domain Models (Multi-User)
+// ====================================================================
+
+model Category {
+  id            String       @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  icon          String       @default("folder")
+  color         String       @default("#6366F1")
+  type          CategoryType @default(expense)
+  monthlyBudget Decimal?     @db.Decimal(12, 2)
+  sortOrder     Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+  monthlyBudgets MonthlyBudget[]
+  entries        Entry[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Wallet {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  type       String   @default("cash")
+  balance    Decimal  @default(0) @db.Decimal(14, 2)
+  icon       String   @default("wallet")
+  color      String   @default("#6366F1")
+  isArchived Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]   @relation("WalletTransactions")
+  incomingTransfers Transaction[]   @relation("TransferTargetWallet")
+  dormBills         DormBill[]
+  settledShares     DormBillShare[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  userId          String
+  walletId        String
+  toWalletId      String?
+  categoryId      String?
+  type            TransactionType   @default(expense)
+  amount          Decimal           @db.Decimal(14, 2)
+  merchant        String?
+  note            String?
+  referenceCode   String?
+  receiptHash     String?
+  source          TransactionSource @default(manual)
+  tags            String[]          @default([])
+  items           Json?
+  transactionDate DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet   Wallet    @relation("WalletTransactions", fields: [walletId], references: [id], onDelete: Cascade)
+  toWallet Wallet?   @relation("TransferTargetWallet", fields: [toWalletId], references: [id], onDelete: SetNull)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, transactionDate(sort: Desc)])
+  @@index([userId, referenceCode])
+  @@index([userId, receiptHash])
+  @@index([walletId])
+  @@index([categoryId])
+}
+
+model MonthlyBudget {
+  id           String   @id @default(cuid())
+  userId       String
+  categoryId   String?
+  yearMonth    String
+  budgetAmount Decimal  @db.Decimal(14, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId, yearMonth])
+  @@index([userId, yearMonth])
+}
+
+model Entry {
+  id          String        @id @default(cuid())
+  userId      String
+  categoryId  String?
+  title       String
+  description String?
+  entryDate   DateTime      @default(now())
+  dueDate     DateTime?
+  status      EntryStatus   @default(pending)
+  priority    EntryPriority @default(medium)
+  amount      Decimal?      @db.Decimal(12, 2)
+  tags        String[]      @default([])
+  isFavorite  Boolean       @default(false)
+  isArchived  Boolean       @default(false)
+  recurring   String        @default("none")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  items    EntryItem[]
+
+  @@index([userId, status])
+  @@index([userId, entryDate(sort: Desc)])
+}
+
+model EntryItem {
+  id          String   @id @default(cuid())
+  entryId     String
+  title       String
+  amount      Decimal  @default(0) @db.Decimal(12, 2)
+  quantity    Int      @default(1)
+  isCompleted Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+}
+
+model Note {
+  id         String   @id @default(cuid())
+  userId     String
+  title      String
+  content    String   @default("")
+  noteType   String   @default("note")
+  mood       String?
+  tags       String[] @default([])
+  isPinned   Boolean  @default(false)
+  isArchived Boolean  @default(false)
+  color      String   @default("#6366F1")
+  noteDate   DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, noteDate(sort: Desc)])
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  message     String?
+  remindAt    DateTime
+  repeatType  String    @default("none")
+  isSent      Boolean   @default(false)
+  snoozeUntil DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, remindAt])
+}
+
+model DormFriend {
+  id              String   @id @default(cuid())
+  userId          String
+  name            String
+  nickname        String?
+  phone           String?
+  promptpayNumber String?
+  note            String?
+  isArchived      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paidBills DormBill[]      @relation("PayerFriend")
+  shares    DormBillShare[]
+
+  @@index([userId])
+}
+
+model DormBill {
+  id            String   @id @default(cuid())
+  userId        String
+  title         String
+  totalAmount   Decimal  @db.Decimal(12, 2)
+  paidByMe      Boolean  @default(true)
+  payerFriendId String?
+  walletId      String?
+  billDate      DateTime @default(now())
+  splitType     String   @default("equal")
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payerFriend DormFriend?     @relation("PayerFriend", fields: [payerFriendId], references: [id], onDelete: SetNull)
+  wallet      Wallet?         @relation(fields: [walletId], references: [id], onDelete: SetNull)
+  shares      DormBillShare[]
+
+  @@index([userId, billDate(sort: Desc)])
+}
+
+model DormBillShare {
+  id              String    @id @default(cuid())
+  billId          String
+  friendId        String
+  amount          Decimal   @db.Decimal(12, 2)
+  isSettled       Boolean   @default(false)
+  settledAt       DateTime?
+  settledWalletId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  bill          DormBill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+  friend        DormFriend @relation(fields: [friendId], references: [id], onDelete: Cascade)
+  settledWallet Wallet?    @relation(fields: [settledWalletId], references: [id], onDelete: SetNull)
+
+  @@index([billId])
+  @@index([friendId, isSettled])
+}
