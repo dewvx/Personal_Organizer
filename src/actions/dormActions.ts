@@ -582,6 +582,7 @@ export async function unsettleDormShare(shareId: string): Promise<ActionResult> 
           amount: true,
           settledWalletId: true,
           bill: { select: { title: true, paidByMe: true } },
+          friend: { select: { name: true } },
         },
       });
 
@@ -618,6 +619,7 @@ export async function unsettleDormShare(shareId: string): Promise<ActionResult> 
             source: 'dorm_settle',
             type: txType,
             amount: existing.amount,
+            merchant: existing.friend.name,
             note: `เคลียร์บิลหอ: ${existing.bill.title}`,
           },
           orderBy: { createdAt: 'desc' },
