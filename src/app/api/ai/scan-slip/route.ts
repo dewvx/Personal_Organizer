@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeReceiptHash, extractSlipWithGemini } from '@/lib/ai';
+import { evaluateAiScanQuota } from '@/lib/quota';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_SIZE_BYTES = 6 * 1024 * 1024; // 6 MB
@@ -38,7 +39,12 @@ export async function POST(req: Request) {
     const imageBuffer = Buffer.from(arrayBuffer);
     const receiptHash = computeReceiptHash(imageBuffer);
 
-    const [categories, wallets, existingByHash] = await Promise.all([
+    const now = new Date();
+    const [user, categories, wallets, existingByHash] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { isPro: true, aiScanCountMonth: true, aiScanResetAt: true },
+      }),
       prisma.category.findMany({
         where: { userId: session.user.id },
         orderBy: { sortOrder: 'asc' },
@@ -55,11 +61,42 @@ export async function POST(req: Request) {
       }),
     ]);
 
+    if (!user) {
+      return NextResponse.json({ error: 'ไม่พบข้อมูลผู้ใช้งาน' }, { status: 404 });
+    }
+
+    const quota = evaluateAiScanQuota(user, now);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            'คุณใช้โควตาสแกนสลิป AI ฟรีครบ 20 ครั้งในเดือนนี้แล้ว กรุณาอัปเกรดเป็น Pro เพื่อสแกนไม่จำกัด',
+          code: 'QUOTA_EXCEEDED',
+          limit: quota.limit,
+          used: quota.effectiveCount,
+        },
+        { status: 429 }
+      );
+    }
+
     const extraction = await extractSlipWithGemini({
       imageBuffer,
       mimeType: file.type,
       categories,
       wallets,
+    });
+
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: quota.needsReset
+        ? {
+            aiScanCountMonth: 1,
+            aiScanResetAt: now,
+          }
+        : {
+            aiScanCountMonth: { increment: 1 },
+            ...(user.aiScanResetAt ? {} : { aiScanResetAt: now }),
+          },
     });
 
     const validCategoryIds = new Set(categories.map((c) => c.id));

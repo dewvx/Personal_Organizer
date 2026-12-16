@@ -6,9 +6,11 @@ import {
   Wallet,
   ListTodo,
   Building2,
+  CreditCard,
   Sparkles,
 } from 'lucide-react';
 import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 
 export default async function AppLayout({
@@ -17,9 +19,15 @@ export default async function AppLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  if (!session?.user) {
+  if (!session?.user?.id) {
     redirect('/login');
   }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { isPro: true },
+  });
+  const isPro = dbUser?.isPro ?? false;
 
   return (
     <div className="min-h-screen bg-slate-50 md:flex">
@@ -78,6 +86,23 @@ export default async function AppLayout({
             <Building2 className="h-4 w-4" />
             <span>โหมดหอพัก</span>
           </Link>
+
+          <Link
+            href="/billing"
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+          >
+            <CreditCard className="h-4 w-4" />
+            <span>แพ็กเกจ &amp; Billing</span>
+            <span
+              className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                isPro
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {isPro ? 'Pro' : 'Free'}
+            </span>
+          </Link>
         </nav>
 
         <div className="border-t border-slate-200 pt-3">
@@ -124,6 +149,12 @@ export default async function AppLayout({
             className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             หอพัก
+          </Link>
+          <Link
+            href="/billing"
+            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            แพ็กเกจ ({isPro ? 'Pro' : 'Free'})
           </Link>
           <Link
             href="/scan"
