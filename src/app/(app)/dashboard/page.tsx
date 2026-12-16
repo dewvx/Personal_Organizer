@@ -7,19 +7,15 @@ import {
   ArrowDownRight,
   Sparkles,
   Receipt,
+  Building2,
 } from 'lucide-react';
 import { auth } from '@/lib/auth';
+import { summarizeDormDebts } from '@/lib/dorm-debt';
+import { calculateDailyDormBudget } from '@/lib/finance-math';
+import { formatBaht } from '@/lib/format';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
-
-function formatBaht(value: number) {
-  return new Intl.NumberFormat('th-TH', {
-    style: 'currency',
-    currency: 'THB',
-    maximumFractionDigits: 2,
-  }).format(value);
-}
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -31,31 +27,106 @@ export default async function DashboardPage() {
   const now = new Date();
   const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-  const [wallets, monthTransactions, recentTransactions] = await Promise.all([
-    prisma.wallet.findMany({
-      where: { userId, isArchived: false },
-      orderBy: { sortOrder: 'asc' },
-    }),
-    prisma.transaction.findMany({
-      where: {
-        userId,
-        transactionDate: { gte: startOfMonth },
-        type: { in: ['income', 'expense'] },
-      },
-      select: { type: true, amount: true },
-    }),
-    prisma.transaction.findMany({
-      where: { userId },
-      orderBy: [{ transactionDate: 'desc' }, { createdAt: 'desc' }],
-      take: 10,
-      include: {
-        category: { select: { name: true, color: true } },
-        wallet: { select: { name: true } },
-      },
-    }),
-  ]);
+  const [userRecord, wallets, monthTransactions, recentTransactions] =
+    await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { dormModeEnabled: true },
+      }),
+      prisma.wallet.findMany({
+        where: { userId, isArchived: false },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      prisma.transaction.findMany({
+        where: {
+          userId,
+          transactionDate: { gte: startOfMonth },
+          type: { in: ['income', 'expense'] },
+        },
+        select: { type: true, amount: true },
+      }),
+      prisma.transaction.findMany({
+        where: { userId },
+        orderBy: [{ transactionDate: 'desc' }, { createdAt: 'desc' }],
+        take: 10,
+        include: {
+          category: { select: { name: true, color: true } },
+          wallet: { select: { name: true } },
+        },
+      }),
+    ]);
 
   const totalBalance = wallets.reduce((sum, w) => sum + Number(w.balance), 0);
+
+  const dormModeEnabled = userRecord?.dormModeEnabled ?? false;
+  let dormCardsData: {
+    dailyBudget: ReturnType<typeof calculateDailyDormBudget>;
+    debtSummary: ReturnType<typeof summarizeDormDebts>;
+  } | null = null;
+
+  if (dormModeEnabled) {
+    const startOfUtcDay = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+    const startOfNextUtcDay = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+    );
+
+    const [todayExpenses, unsettledBills] = await Promise.all([
+      prisma.transaction.aggregate({
+        where: {
+          userId,
+          type: 'expense',
+          transactionDate: { gte: startOfUtcDay, lt: startOfNextUtcDay },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.dormBill.findMany({
+        where: {
+          userId,
+          shares: { some: { isSettled: false } },
+        },
+        select: {
+          id: true,
+          title: true,
+          paidByMe: true,
+          shares: {
+            where: { isSettled: false },
+            select: {
+              friendId: true,
+              amount: true,
+              isSettled: true,
+              friend: {
+                select: { id: true, name: true, promptpayNumber: true },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const spentToday = Number(todayExpenses._sum.amount ?? 0);
+    const dailyBudget = calculateDailyDormBudget({
+      availableBalance: totalBalance,
+      spentToday,
+      today: now,
+    });
+    const debtSummary = summarizeDormDebts(
+      unsettledBills.map((bill) => ({
+        id: bill.id,
+        title: bill.title,
+        paidByMe: bill.paidByMe,
+        shares: bill.shares.map((share) => ({
+          friendId: share.friendId,
+          amount: Number(share.amount),
+          isSettled: share.isSettled,
+          friend: share.friend,
+        })),
+      }))
+    );
+
+    dormCardsData = { dailyBudget, debtSummary };
+  }
 
   let monthlyIncome = 0;
   let monthlyExpense = 0;
@@ -140,6 +211,81 @@ export default async function DashboardPage() {
           <p className="mt-1 text-xs text-slate-500">รายรับ - รายจ่ายเดือนนี้</p>
         </div>
       </div>
+
+      {/* Dorm Mode Summary Cards */}
+      {dormCardsData && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          <Link
+            href="/dorm"
+            className="group rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm transition hover:border-indigo-300"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="h-4 w-4 text-indigo-600" />
+                <span>วันนี้ใช้ได้อีก</span>
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                  dormCardsData.dailyBudget.status === 'over'
+                    ? 'bg-rose-100 text-rose-700'
+                    : dormCardsData.dailyBudget.status === 'warning'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-700'
+                }`}
+              >
+                {dormCardsData.dailyBudget.status === 'over'
+                  ? 'เกินงบ'
+                  : dormCardsData.dailyBudget.status === 'warning'
+                    ? 'ใกล้เต็มงบ'
+                    : 'ปกติ'}
+              </span>
+            </div>
+            <p
+              className={`mt-2 text-2xl font-bold ${
+                dormCardsData.dailyBudget.remainingToday < 0
+                  ? 'text-rose-600'
+                  : 'text-slate-900'
+              }`}
+            >
+              {formatBaht(dormCardsData.dailyBudget.remainingToday)}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              โควตา {formatBaht(dormCardsData.dailyBudget.dailyQuota)}/วัน • เหลือ{' '}
+              {dormCardsData.dailyBudget.remainingDaysInMonth} วันในเดือนนี้
+            </p>
+          </Link>
+
+          <Link
+            href="/dorm"
+            className="group rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm transition hover:border-indigo-300"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>ค้างรับ / ค้างจ่ายหอพัก</span>
+              <span className="text-indigo-600 group-hover:underline">จัดการบิล →</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-baseline gap-4">
+              <div>
+                <p className="text-[11px] text-slate-400">เพื่อนต้องคืนเรา</p>
+                <p className="text-xl font-bold text-emerald-600">
+                  {formatBaht(dormCardsData.debtSummary.owedToMeTotal)}
+                </p>
+              </div>
+              <div className="h-8 w-px bg-slate-200" />
+              <div>
+                <p className="text-[11px] text-slate-400">เราต้องคืนเพื่อน</p>
+                <p className="text-xl font-bold text-rose-600">
+                  {formatBaht(dormCardsData.debtSummary.iOweTotal)}
+                </p>
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              {dormCardsData.debtSummary.byFriend.length > 0
+                ? `มีรายการค้างกับเพื่อน ${dormCardsData.debtSummary.byFriend.length} คน`
+                : 'ไม่มียอดค้างชำระในขณะนี้'}
+            </p>
+          </Link>
+        </section>
+      )}
 
       {/* Wallets List */}
       <section className="space-y-3">
