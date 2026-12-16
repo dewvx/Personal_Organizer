@@ -10,7 +10,7 @@ import { prisma } from '@/lib/prisma';
 
 const chatMessageSchema = z
   .object({
-    role: z.enum(['user', 'assistant', 'system', 'data']),
+    role: z.enum(['user', 'assistant', 'data']),
     content: z.union([z.string(), z.array(z.any())]).optional(),
     parts: z.array(z.any()).optional(),
   })

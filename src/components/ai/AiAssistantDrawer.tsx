@@ -144,10 +144,14 @@ export function AiAssistantDrawer() {
       {/* Slide-over Drawer */}
       <aside
         role="dialog"
-        aria-modal="true"
+        aria-modal={isOpen}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
         aria-label="ผู้ช่วยการเงิน AI Assistant"
-        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-transform duration-200 ease-out ${
-          isOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
+        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-all duration-200 ease-out ${
+          isOpen
+            ? 'visible translate-x-0'
+            : 'pointer-events-none invisible translate-x-full'
         }`}
       >
         {/* Header */}
