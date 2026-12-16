@@ -12,6 +12,7 @@ import {
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { SignOutButton } from '@/components/layout/SignOutButton';
+import { AiAssistantDrawer } from '@/components/ai/AiAssistantDrawer';
 
 export default async function AppLayout({
   children,
@@ -166,6 +167,7 @@ export default async function AppLayout({
       </header>
 
       <main className="flex-1 p-4 md:p-8">{children}</main>
+      <AiAssistantDrawer />
     </div>
   );
 }
