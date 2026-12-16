@@ -10,6 +10,20 @@ const SettingModel = {
   },
 
   /**
+   * Get all public settings (excluding sensitive keys like pin_hash)
+   */
+  async getAllPublic() {
+    const res = await query(
+      `SELECT key, value FROM app_settings WHERE key != 'pin_hash' ORDER BY key ASC`
+    );
+    const settings = {};
+    for (const row of res.rows) {
+      settings[row.key] = row.value;
+    }
+    return settings;
+  },
+
+  /**
    * Set or update setting by key
    */
   async set(key, value) {

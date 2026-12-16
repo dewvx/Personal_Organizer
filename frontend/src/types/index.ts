@@ -232,6 +232,145 @@ export interface MonthlyReportData {
   }[];
 }
 
+export interface WeeklyHabitItem {
+  id: number;
+  name: string;
+  icon: string;
+  color: string;
+  target_days: number;
+  completed_days: number;
+  completion_rate: number;
+}
+
+export interface WeeklyReviewReportData {
+  period: {
+    startDate: string;
+    endDate: string;
+    prevStartDate: string;
+    prevEndDate: string;
+  };
+  tasks: {
+    total: number;
+    completedCount: number;
+    pendingCount: number;
+    completionRate: number;
+    completedTasks: Entry[];
+    pendingTasks: Entry[];
+  };
+  financials: {
+    currentExpense: number;
+    currentIncome: number;
+    prevExpense: number;
+    prevIncome: number;
+    expenseDiff: number;
+    expenseDiffPercent: number | null;
+    incomeDiff: number;
+    incomeDiffPercent: number | null;
+  };
+  habits: {
+    list: WeeklyHabitItem[];
+    overallRate: number;
+  };
+  upcomingBills: any[];
+}
+
+export interface DormDailyBudget {
+  date: string;
+  year: number;
+  month: number;
+  current_day: number;
+  total_days_in_month: number;
+  remaining_days: number;
+  budget_source: 'wallets' | 'allowance';
+  monthly_allowance: number;
+  total_funds: number;
+  daily_quota: number;
+  spent_today: number;
+  remaining_today: number;
+  status: 'safe' | 'warning' | 'exceeded';
+  projected_remaining: number;
+  selected_wallet_ids: number[] | null;
+}
+
+export interface AppSettings {
+  dorm_mode_enabled?: string;
+  dorm_budget_source?: 'wallets' | 'allowance';
+  dorm_monthly_allowance?: string;
+  dorm_selected_wallets?: string;
+  [key: string]: any;
+}
+
+export interface DormFriend {
+  id: number;
+  name: string;
+  nickname?: string | null;
+  phone?: string | null;
+  promptpay_number?: string | null;
+  note?: string | null;
+  is_archived: boolean;
+  total_owed_to_me: number;
+  total_i_owe: number;
+  net_balance: number;
+  unsettled_count: number;
+  created_at?: string;
+}
+
+export interface DormBillShare {
+  id: number;
+  bill_id: number;
+  friend_id: number;
+  amount: number;
+  is_settled: boolean;
+  settled_at?: string | null;
+  settled_wallet_id?: number | null;
+  friend_name: string;
+  friend_nickname?: string | null;
+  friend_phone?: string | null;
+  friend_promptpay?: string | null;
+  settled_wallet_name?: string | null;
+}
+
+export interface DormBill {
+  id: number;
+  title: string;
+  total_amount: number;
+  paid_by_me: boolean;
+  payer_friend_id?: number | null;
+  payer_friend_name?: string | null;
+  payer_friend_nickname?: string | null;
+  wallet_id?: number | null;
+  wallet_name?: string | null;
+  wallet_icon?: string | null;
+  wallet_color?: string | null;
+  bill_date: string;
+  split_type: 'equal' | 'custom';
+  note?: string | null;
+  created_at?: string;
+  shares: DormBillShare[];
+}
+
+export interface DormDebtSummary {
+  total_owed_to_me: number;
+  total_i_owe: number;
+  net_balance: number;
+  unsettled_bills_count: number;
+  unsettled_friends_count: number;
+  longest_pending_debt: {
+    share_id: number;
+    amount: number;
+    bill_id: number;
+    bill_title: string;
+    bill_date: string;
+    paid_by_me: boolean;
+    friend_id: number;
+    friend_name: string;
+    friend_nickname?: string | null;
+    friend_phone?: string | null;
+    friend_promptpay?: string | null;
+    days_pending: number;
+  } | null;
+}
+
 export interface TemplateItem {
   title: string;
   amount?: number;

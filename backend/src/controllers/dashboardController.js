@@ -21,6 +21,16 @@ const DashboardController = {
     }
   },
 
+  async getWeeklyReview(req, res, next) {
+    try {
+      const { date } = req.query;
+      const review = await DashboardService.getWeeklyReview({ date });
+      return successResponse(res, review, 'Weekly review retrieved successfully');
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async getLayout(req, res, next) {
     try {
       const layout = await DashboardService.getLayout();

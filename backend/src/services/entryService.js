@@ -92,6 +92,10 @@ const EntryService = {
     return await EntryModel.archiveCompleted();
   },
 
+  async bulkAction(data) {
+    return await EntryModel.bulkAction(data);
+  },
+
   // --- Sub-items / Checklist actions ---
 
   async toggleSubItem(itemId, isCompleted) {

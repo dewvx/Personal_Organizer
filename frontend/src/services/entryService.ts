@@ -211,6 +211,18 @@ export const EntryService = {
     return res.data.data;
   },
 
+  async bulkAction(data: {
+    entry_ids: number[];
+    action: 'reschedule_next_week' | 'reschedule_tomorrow' | 'mark_completed' | 'archive';
+    target_date?: string;
+  }): Promise<{ count: number; action: string; entries: Entry[] }> {
+    const res = await api.patch<ApiResponse<{ count: number; action: string; entries: Entry[] }>>(
+      '/entries/bulk/action',
+      data
+    );
+    return res.data.data;
+  },
+
   async toggleSubItem(itemId: number, is_completed: boolean): Promise<Entry> {
     const res = await api.patch<ApiResponse<Entry>>(`/entries/items/${itemId}/toggle`, { is_completed });
     return res.data.data;

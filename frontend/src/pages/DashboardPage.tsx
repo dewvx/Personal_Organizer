@@ -11,6 +11,7 @@ import {
   PieChart,
   Award,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { DashboardService } from '../services/dashboardService';
 import { EntryService } from '../services/entryService';
@@ -28,7 +29,10 @@ import { GoalsWidget } from '../components/goals/GoalsWidget';
 import { NotesWidget } from '../components/notes/NotesWidget';
 import { FinanceWidget } from '../components/finance/FinanceWidget';
 import { RemindersWidget } from '../components/reminders/RemindersWidget';
+import { DormBudgetWidget } from '../components/dashboard/DormBudgetWidget';
+import { DormDebtsWidget } from '../components/dashboard/DormDebtsWidget';
 import { MonthlyReviewModal } from '../components/dashboard/MonthlyReviewModal';
+import { WeeklyReviewModal } from '../components/dashboard/WeeklyReviewModal';
 import { DashboardLayoutModal } from '../components/dashboard/DashboardLayoutModal';
 
 interface DashboardPageProps {
@@ -38,6 +42,7 @@ interface DashboardPageProps {
   onDeleteEntry: (id: number) => void;
   onDuplicate?: (id: number) => void;
   onOpenShoppingMode?: (entry: Entry) => void;
+  isDormMode?: boolean;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -47,22 +52,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onDeleteEntry,
   onDuplicate,
   onOpenShoppingMode,
+  isDormMode,
 }) => {
   const [data, setData] = useState<DashboardSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isMonthlyReviewOpen, setIsMonthlyReviewOpen] = useState(false);
+  const [isWeeklyReviewOpen, setIsWeeklyReviewOpen] = useState(false);
   const [isLayoutModalOpen, setIsLayoutModalOpen] = useState(false);
   const [layout, setLayout] = useState<DashboardWidgetItem[]>([
     { id: 'stats', label: 'สถิติภาพรวม (Summary Stats)', visible: true, order: 1 },
-    { id: 'reminders', label: 'การแจ้งเตือนสำคัญ (Smart Reminders)', visible: true, order: 2 },
-    { id: 'habits', label: 'กิจวัตรประจำวัน (Daily Habits)', visible: true, order: 3 },
-    { id: 'finance', label: 'สรุปการเงิน (Finance Summary)', visible: true, order: 4 },
-    { id: 'notes', label: 'บันทึกด่วน & ไดอารี่ (Recent Notes)', visible: true, order: 5 },
-    { id: 'goals', label: 'เป้าหมายชีวิต (Life Goals)', visible: true, order: 6 },
-    { id: 'urgent_tasks', label: 'งานใกล้ถึงกำหนด (Upcoming Due)', visible: true, order: 7 },
-    { id: 'budget', label: 'งบประมาณรายจ่าย (Expense Analytics)', visible: true, order: 8 },
-    { id: 'recent_entries', label: 'รายการล่าสุด (Recent Lists)', visible: true, order: 9 },
+    { id: 'dorm_daily_budget', label: 'งบรายวันหอพัก (Dorm Daily Budget)', visible: true, order: 2 },
+    { id: 'dorm_debts', label: 'หารเงิน & หนี้สินหอพัก (Dorm Debts)', visible: true, order: 3 },
+    { id: 'reminders', label: 'การแจ้งเตือนสำคัญ (Smart Reminders)', visible: true, order: 4 },
+    { id: 'habits', label: 'กิจวัตรประจำวัน (Daily Habits)', visible: true, order: 4 },
+    { id: 'finance', label: 'สรุปการเงิน (Finance Summary)', visible: true, order: 5 },
+    { id: 'notes', label: 'บันทึกด่วน & ไดอารี่ (Recent Notes)', visible: true, order: 6 },
+    { id: 'goals', label: 'เป้าหมายชีวิต (Life Goals)', visible: true, order: 7 },
+    { id: 'urgent_tasks', label: 'งานใกล้ถึงกำหนด (Upcoming Due)', visible: true, order: 8 },
+    { id: 'budget', label: 'งบประมาณรายจ่าย (Expense Analytics)', visible: true, order: 9 },
+    { id: 'recent_entries', label: 'รายการล่าสุด (Recent Lists)', visible: true, order: 10 },
   ]);
   const { showToast } = useToast();
 
@@ -88,6 +97,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   useEffect(() => {
     loadDashboard();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'weekly-review' || params.get('action') === 'weekly-review') {
+      setIsWeeklyReviewOpen(true);
+    }
   }, []);
 
   const handleToggleStatus = async (id: number, currentStatus: Entry['status']) => {
@@ -208,6 +221,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               onClick={() => onNavigateTab('favorites')}
             />
           </div>
+        );
+      case 'dorm_daily_budget':
+        if (!isDormMode) return null;
+        return (
+          <DormBudgetWidget
+            key="dorm_daily_budget"
+            onNavigateToDorm={() => onNavigateTab('dorm')}
+          />
+        );
+      case 'dorm_debts':
+        if (!isDormMode) return null;
+        return (
+          <DormDebtsWidget
+            key="dorm_debts"
+            onNavigateToDebts={() => onNavigateTab('dorm')}
+          />
         );
       case 'habits':
         return <HabitsWidget key="habits" />;
@@ -387,6 +416,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </Button>
 
           <Button
+            onClick={() => setIsWeeklyReviewOpen(true)}
+            size="md"
+            className="bg-white/10 hover:bg-white/20 active:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/20 backdrop-blur-sm"
+            leftIcon={<Sparkles className="w-4 h-4 text-emerald-300" />}
+          >
+            ทบทวนสัปดาห์นี้
+          </Button>
+
+          <Button
             onClick={() => setIsMonthlyReviewOpen(true)}
             size="md"
             className="bg-white/10 hover:bg-white/20 active:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/20 backdrop-blur-sm"
@@ -448,6 +486,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <MonthlyReviewModal
         isOpen={isMonthlyReviewOpen}
         onClose={() => setIsMonthlyReviewOpen(false)}
+      />
+
+      {/* Weekly Review & Pending Tasks Manager (Phase 3) */}
+      <WeeklyReviewModal
+        isOpen={isWeeklyReviewOpen}
+        onClose={() => setIsWeeklyReviewOpen(false)}
+        onTasksUpdated={loadDashboard}
       />
     </div>
   );

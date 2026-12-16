@@ -24,11 +24,16 @@ interface DashboardLayoutModalProps {
 
 const DEFAULT_LAYOUT: DashboardWidgetItem[] = [
   { id: 'stats', label: 'สถิติภาพรวม (Summary Stats)', visible: true, order: 1 },
-  { id: 'habits', label: 'กิจวัตรประจำวัน (Daily Habits)', visible: true, order: 2 },
-  { id: 'goals', label: 'เป้าหมายชีวิต (Life Goals)', visible: true, order: 3 },
-  { id: 'urgent_tasks', label: 'งานใกล้ถึงกำหนด (Upcoming Due)', visible: true, order: 4 },
-  { id: 'budget', label: 'งบประมาณรายจ่าย (Expense Analytics)', visible: true, order: 5 },
-  { id: 'recent_entries', label: 'รายการล่าสุด (Recent Lists)', visible: true, order: 6 },
+  { id: 'dorm_daily_budget', label: 'งบรายวันหอพัก (Dorm Daily Budget)', visible: true, order: 2 },
+  { id: 'dorm_debts', label: 'หารเงิน & หนี้สินหอพัก (Dorm Debts)', visible: true, order: 3 },
+  { id: 'reminders', label: 'การแจ้งเตือนสำคัญ (Smart Reminders)', visible: true, order: 4 },
+  { id: 'habits', label: 'กิจวัตรประจำวัน (Daily Habits)', visible: true, order: 5 },
+  { id: 'finance', label: 'สรุปการเงิน (Finance Summary)', visible: true, order: 6 },
+  { id: 'notes', label: 'บันทึกด่วน & ไดอารี่ (Recent Notes)', visible: true, order: 7 },
+  { id: 'goals', label: 'เป้าหมายชีวิต (Life Goals)', visible: true, order: 8 },
+  { id: 'urgent_tasks', label: 'งานใกล้ถึงกำหนด (Upcoming Due)', visible: true, order: 9 },
+  { id: 'budget', label: 'งบประมาณรายจ่าย (Expense Analytics)', visible: true, order: 10 },
+  { id: 'recent_entries', label: 'รายการล่าสุด (Recent Lists)', visible: true, order: 11 },
 ];
 
 export const DashboardLayoutModal: React.FC<DashboardLayoutModalProps> = ({
@@ -44,7 +49,15 @@ export const DashboardLayoutModal: React.FC<DashboardLayoutModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       if (currentLayout && currentLayout.length > 0) {
-        setLayout([...currentLayout].sort((a, b) => a.order - b.order));
+        // Merge missing widgets
+        const existingIds = new Set(currentLayout.map((w) => w.id));
+        const merged = [...currentLayout];
+        for (const def of DEFAULT_LAYOUT) {
+          if (!existingIds.has(def.id)) {
+            merged.push({ ...def, order: merged.length + 1 });
+          }
+        }
+        setLayout(merged.sort((a, b) => a.order - b.order));
       } else {
         setLayout(DEFAULT_LAYOUT);
       }

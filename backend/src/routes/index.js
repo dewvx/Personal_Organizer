@@ -10,6 +10,8 @@ const templateRoutes = require('./templateRoutes');
 const noteRoutes = require('./noteRoutes');
 const financeRoutes = require('./financeRoutes');
 const reminderRoutes = require('./reminderRoutes');
+const settingRoutes = require('./settingRoutes');
+const dormRoutes = require('./dormRoutes');
 const AttachmentController = require('../controllers/attachmentController');
 const { requireAuth } = require('../middlewares/authGuard');
 
@@ -29,6 +31,8 @@ router.use('/templates', requireAuth, templateRoutes);
 router.use('/notes', requireAuth, noteRoutes);
 router.use('/finance', requireAuth, financeRoutes);
 router.use('/reminders', requireAuth, reminderRoutes);
+router.use('/settings', requireAuth, settingRoutes);
+router.use('/dorm', requireAuth, dormRoutes);
 router.delete('/attachments/:id', requireAuth, AttachmentController.delete);
 
 module.exports = router;

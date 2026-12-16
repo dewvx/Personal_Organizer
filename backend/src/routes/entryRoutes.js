@@ -9,6 +9,7 @@ const router = express.Router();
 router.get('/export', EntryController.exportData);
 router.post('/import', EntryController.importData);
 router.patch('/bulk/archive-completed', EntryController.archiveCompleted);
+router.patch('/bulk/action', EntryController.bulkAction);
 
 // Main CRUD
 router.get('/', EntryController.getAll);

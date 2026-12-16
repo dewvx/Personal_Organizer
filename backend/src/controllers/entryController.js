@@ -109,6 +109,15 @@ const EntryController = {
     }
   },
 
+  async bulkAction(req, res, next) {
+    try {
+      const result = await EntryService.bulkAction(req.body);
+      return successResponse(res, result, `ดำเนินการสำเร็จ ${result.count} รายการ`);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // --- Sub-Item Endpoints ---
 
   async toggleSubItem(req, res, next) {

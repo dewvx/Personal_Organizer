@@ -14,6 +14,7 @@ import { PinLockModal } from './components/common/PinLockModal';
 import { QuickCaptureBar } from './components/entries/QuickCaptureBar';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import { AuthService } from './services/authService';
+import { SettingService } from './services/settingService';
 import { useNetworkSync } from './hooks/useNetworkSync';
 
 // Primary Pages (Eagerly Loaded)
@@ -30,6 +31,7 @@ const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default:
 const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })));
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const RemindersPage = lazy(() => import('./pages/RemindersPage').then((m) => ({ default: m.RemindersPage })));
+const DormPage = lazy(() => import('./pages/DormPage').then((m) => ({ default: m.DormPage })));
 
 // Heavy Modals (Lazy Loaded on Demand)
 const ShoppingModeModal = lazy(() => import('./components/entries/ShoppingModeModal').then((m) => ({ default: m.ShoppingModeModal })));
@@ -37,13 +39,18 @@ const ImportModal = lazy(() => import('./components/common/ImportModal').then((m
 const NotificationSettingsModal = lazy(() => import('./components/common/NotificationSettingsModal').then((m) => ({ default: m.NotificationSettingsModal })));
 const TemplatesModal = lazy(() => import('./components/templates/TemplatesModal').then((m) => ({ default: m.TemplatesModal })));
 const EncryptedBackupModal = lazy(() => import('./components/common/EncryptedBackupModal').then((m) => ({ default: m.EncryptedBackupModal })));
+const AppSettingsModal = lazy(() => import('./components/common/AppSettingsModal').then((m) => ({ default: m.AppSettingsModal })));
 
 const MainApp: React.FC = () => {
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'all' | 'notes' | 'finance' | 'reminders' | 'kanban' | 'goals' | 'calendar' | 'categories' | 'favorites' | 'archive'>('dashboard');
+  const [currentTab, setCurrentTab] = useState<'dashboard' | 'all' | 'notes' | 'finance' | 'reminders' | 'kanban' | 'goals' | 'calendar' | 'categories' | 'favorites' | 'archive' | 'dorm'>('dashboard');
   const [activeCategoryId, setActiveCategoryId] = useState<number | undefined>(undefined);
   const [categories, setCategories] = useState<Category[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Dorm Mode & App Settings
+  const [isDormMode, setIsDormMode] = useState<boolean>(false);
+  const [isAppSettingsOpen, setIsAppSettingsOpen] = useState<boolean>(false);
 
   // Offline-First Sync & Network Status (FEAT-D1)
   const { isOnline, isSyncing, pendingCount, syncNow } = useNetworkSync(() => {
@@ -104,6 +111,14 @@ const MainApp: React.FC = () => {
   useEffect(() => {
     loadCategories();
   }, [loadCategories]);
+
+  useEffect(() => {
+    SettingService.getSettings()
+      .then((s) => {
+        setIsDormMode(s.dorm_mode_enabled === 'true');
+      })
+      .catch(() => {});
+  }, []);
 
   // Tab change handler
   const handleSelectTab = (tab: string, categoryId?: number) => {
@@ -193,6 +208,7 @@ const MainApp: React.FC = () => {
         activeCategoryId={activeCategoryId}
         onOpenNewEntry={() => handleOpenNewEntry()}
         onOpenTemplates={() => setIsTemplatesModalOpen(true)}
+        isDormMode={isDormMode}
       />
 
       {/* Main Content Area */}
@@ -231,6 +247,9 @@ const MainApp: React.FC = () => {
           }}
           isPinSet={isPinSet}
           onOpenNotifications={() => setIsNotificationModalOpen(true)}
+          isDormMode={isDormMode}
+          onOpenAppSettings={() => setIsAppSettingsOpen(true)}
+          onNavigateDorm={() => handleSelectTab('dorm')}
         />
 
         {/* Page Container */}
@@ -258,6 +277,7 @@ const MainApp: React.FC = () => {
                 onDeleteEntry={(id) => setDeletingEntryId(id)}
                 onDuplicate={handleDuplicateEntry}
                 onOpenShoppingMode={(entry) => setShoppingModeEntry(entry)}
+                isDormMode={isDormMode}
               />
             )}
 
@@ -345,6 +365,14 @@ const MainApp: React.FC = () => {
               <ArchivePage
                 key={`archive_${refreshKey}`}
                 onNavigateAll={() => handleSelectTab('all')}
+              />
+            )}
+
+            {currentTab === 'dorm' && (
+              <DormPage
+                key={`dorm_${refreshKey}`}
+                onNavigateTab={handleSelectTab}
+                onOpenQuickCapture={() => handleSelectTab('all')}
               />
             )}
           </Suspense>
@@ -454,6 +482,17 @@ const MainApp: React.FC = () => {
             onClose={() => setIsEncryptedBackupModalOpen(false)}
             onRestoreSuccess={() => {
               loadCategories();
+              setRefreshKey((k) => k + 1);
+            }}
+          />
+        )}
+
+        {isAppSettingsOpen && (
+          <AppSettingsModal
+            isOpen={isAppSettingsOpen}
+            onClose={() => setIsAppSettingsOpen(false)}
+            onSettingsUpdated={(updatedSettings) => {
+              setIsDormMode(updatedSettings.dorm_mode_enabled === 'true');
               setRefreshKey((k) => k + 1);
             }}
           />

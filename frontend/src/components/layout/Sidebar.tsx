@@ -13,6 +13,7 @@ import {
   Archive,
   Plus,
   Sparkles,
+  Building2,
 } from 'lucide-react';
 import { Category } from '../../types';
 import { renderCategoryIcon } from '../../utils/categoryIcons';
@@ -24,6 +25,7 @@ interface SidebarProps {
   activeCategoryId?: number;
   onOpenNewEntry: () => void;
   onOpenTemplates?: () => void;
+  isDormMode?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -33,9 +35,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeCategoryId,
   onOpenNewEntry,
   onOpenTemplates,
+  isDormMode,
 }) => {
   const mainNav = [
     { id: 'dashboard', label: 'ภาพรวม (Dashboard)', icon: LayoutDashboard },
+    ...(isDormMode
+      ? [{ id: 'dorm', label: 'หอพัก (Dorm Mode)', icon: Building2 }]
+      : []),
     { id: 'all', label: 'รายการทั้งหมด (All Lists)', icon: CheckSquare },
     { id: 'notes', label: 'บันทึกโน้ต (Notes & Diary)', icon: BookOpen },
     { id: 'finance', label: 'การเงิน (Finance)', icon: Coins },

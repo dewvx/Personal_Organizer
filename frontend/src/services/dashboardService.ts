@@ -1,5 +1,5 @@
 import api from './api';
-import { ApiResponse, DashboardSummaryData, MonthlyReportData, DashboardWidgetItem } from '../types';
+import { ApiResponse, DashboardSummaryData, MonthlyReportData, WeeklyReviewReportData, DashboardWidgetItem } from '../types';
 
 export const DashboardService = {
   async getSummary(): Promise<DashboardSummaryData> {
@@ -10,6 +10,12 @@ export const DashboardService = {
   async getMonthlyReport(year?: number, month?: number): Promise<MonthlyReportData> {
     const params = year && month ? { year, month } : {};
     const res = await api.get<ApiResponse<MonthlyReportData>>('/dashboard/reports/monthly', { params });
+    return res.data.data;
+  },
+
+  async getWeeklyReview(date?: string): Promise<WeeklyReviewReportData> {
+    const params = date ? { date } : {};
+    const res = await api.get<ApiResponse<WeeklyReviewReportData>>('/dashboard/reports/weekly', { params });
     return res.data.data;
   },
 

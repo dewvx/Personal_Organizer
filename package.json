@@ -8,6 +8,8 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "build:frontend": "cd frontend && npm run build",
-    "db:init": "cd backend && npm run db:init"
+    "db:init": "cd backend && npm run db:init",
+    "test": "cd backend && npm test",
+    "test:backend": "cd backend && npm test"
   }
 }

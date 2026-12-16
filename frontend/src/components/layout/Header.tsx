@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Sparkles, Plus, Calendar, Sun, Moon, Download, UploadCloud, FileSpreadsheet, FileJson, Lock, ShieldCheck, ShieldAlert, Bell } from 'lucide-react';
+import { Search, Sparkles, Plus, Calendar, Sun, Moon, Download, UploadCloud, FileSpreadsheet, FileJson, Lock, ShieldCheck, ShieldAlert, Bell, Sliders, Building2 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { useTheme } from '../../context/ThemeContext';
 import { EntryService } from '../../services/entryService';
@@ -16,6 +16,9 @@ interface HeaderProps {
   onOpenNotifications?: () => void;
   onOpenTemplates?: () => void;
   onOpenEncryptedBackup?: () => void;
+  isDormMode?: boolean;
+  onOpenAppSettings?: () => void;
+  onNavigateDorm?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,6 +32,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
   onOpenTemplates,
   onOpenEncryptedBackup,
+  isDormMode,
+  onOpenAppSettings,
+  onNavigateDorm,
 }) => {
   const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -79,6 +85,18 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right Action & Info */}
         <div className="flex items-center gap-2">
+          {/* Dorm Mode Quick Badge */}
+          {isDormMode && onNavigateDorm && (
+            <button
+              onClick={onNavigateDorm}
+              title="เข้าสู่โหมดหอพัก (Dorm Mode)"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-bold border border-amber-200 dark:border-amber-800 transition-colors"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>หอพัก</span>
+            </button>
+          )}
+
           {/* Today Date Badge */}
           <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium border border-slate-200/60 dark:border-slate-700">
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -139,6 +157,19 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <Lock className="w-4 h-4 text-indigo-500" />
                       <span>สำรอง/กู้คืนเข้ารหัส AES-256</span>
+                    </button>
+                  )}
+
+                  {onOpenAppSettings && (
+                    <button
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        onOpenAppSettings();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+                    >
+                      <Sliders className="w-4 h-4 text-indigo-500" />
+                      <span>ตั้งค่าระบบ & โหมดหอพัก</span>
                     </button>
                   )}
 
@@ -211,6 +242,17 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Lock className={`w-4 h-4 ${isPinSet ? 'text-indigo-600 dark:text-indigo-400' : ''}`} />
           </button>
+
+          {/* App Settings Modal Trigger */}
+          {onOpenAppSettings && (
+            <button
+              onClick={onOpenAppSettings}
+              title="ตั้งค่าแอปพลิเคชัน (โหมดหอพัก / งบรายวัน)"
+              className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Sliders className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Dark / Light Mode Toggle */}
           <button

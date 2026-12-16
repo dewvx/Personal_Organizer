@@ -171,7 +171,7 @@ const NotificationService = {
     return await this.broadcastNotification({
       title: '📊 สรุปความคืบหน้ารายสัปดาห์ (Weekly Summary)',
       body,
-      url: '/?tab=dashboard',
+      url: '/?tab=dashboard&view=weekly-review',
     });
   },
 };

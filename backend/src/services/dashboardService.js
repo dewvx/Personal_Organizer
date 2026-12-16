@@ -153,6 +153,200 @@ const DashboardService = {
     };
   },
 
+  async getWeeklyReview({ date } = {}) {
+    // 1. Calculate week range (Monday - Sunday) in Asia/Bangkok
+    let refDate;
+    if (date) {
+      const parts = date.split('-').map(Number);
+      refDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    } else {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      refDate = new Date(utc + (7 * 3600000)); // Asia/Bangkok UTC+7
+    }
+
+    const day = refDate.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+
+    const monday = new Date(refDate);
+    monday.setDate(refDate.getDate() + diffToMonday);
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const prevMonday = new Date(monday);
+    prevMonday.setDate(monday.getDate() - 7);
+
+    const prevSunday = new Date(prevMonday);
+    prevSunday.setDate(prevMonday.getDate() + 6);
+
+    const formatDateStr = (d) => {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const dDay = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${dDay}`;
+    };
+
+    const startDate = formatDateStr(monday);
+    const endDate = formatDateStr(sunday);
+    const prevStartDate = formatDateStr(prevMonday);
+    const prevEndDate = formatDateStr(prevSunday);
+
+    // 2. Tasks: Completed in this week
+    const completedSql = `
+      SELECT e.id, e.title, e.amount, e.status, e.priority, e.entry_date, e.due_date, e.updated_at,
+             c.name AS category_name, c.color AS category_color, c.icon AS category_icon
+      FROM entries e
+      LEFT JOIN categories c ON e.category_id = c.id
+      WHERE e.status = 'completed' AND e.is_archived = false
+        AND ((e.updated_at >= $1::date AND e.updated_at < ($2::date + INTERVAL '1 day'))
+             OR (e.entry_date >= $1::date AND e.entry_date <= $2::date))
+      ORDER BY e.updated_at DESC, e.id DESC
+    `;
+    const completedRes = await query(completedSql, [startDate, endDate]);
+    const completedTasks = completedRes.rows;
+
+    // 3. Tasks: Pending / Overdue (due on or before Sunday of this week)
+    const pendingSql = `
+      SELECT e.id, e.title, e.amount, e.status, e.priority, e.entry_date, e.due_date,
+             c.name AS category_name, c.color AS category_color, c.icon AS category_icon
+      FROM entries e
+      LEFT JOIN categories c ON e.category_id = c.id
+      WHERE e.status != 'completed' AND e.is_archived = false
+        AND (e.due_date <= $1::date OR (e.due_date IS NULL AND e.entry_date <= $1::date))
+      ORDER BY 
+        CASE 
+          WHEN e.priority = 'urgent' THEN 1
+          WHEN e.priority = 'high' THEN 2
+          WHEN e.priority = 'medium' THEN 3
+          ELSE 4
+        END ASC,
+        e.due_date ASC NULLS LAST,
+        e.id DESC
+    `;
+    const pendingRes = await query(pendingSql, [endDate]);
+    const pendingTasks = pendingRes.rows;
+
+    const totalTasks = completedTasks.length + pendingTasks.length;
+    const taskCompletionRate = totalTasks > 0
+      ? Math.round((completedTasks.length / totalTasks) * 100)
+      : 0;
+
+    // 4. Financials: Income & Expense this week vs previous week
+    const financeSql = `
+      SELECT
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0)::float AS expense,
+        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0)::float AS income,
+        COUNT(*)::int AS count
+      FROM transactions
+      WHERE transaction_date >= $1 AND transaction_date <= $2
+    `;
+    const [currentFinanceRes, prevFinanceRes] = await Promise.all([
+      query(financeSql, [startDate, endDate]),
+      query(financeSql, [prevStartDate, prevEndDate]),
+    ]);
+
+    const currentExpense = currentFinanceRes.rows[0]?.expense || 0;
+    const currentIncome = currentFinanceRes.rows[0]?.income || 0;
+    const prevExpense = prevFinanceRes.rows[0]?.expense || 0;
+    const prevIncome = prevFinanceRes.rows[0]?.income || 0;
+
+    const expenseDiff = currentExpense - prevExpense;
+    const expenseDiffPercent = prevExpense > 0
+      ? Math.round((expenseDiff / prevExpense) * 100)
+      : null;
+
+    const incomeDiff = currentIncome - prevIncome;
+    const incomeDiffPercent = prevIncome > 0
+      ? Math.round((incomeDiff / prevIncome) * 100)
+      : null;
+
+    // 5. Habits Consistency for this week
+    const habitsSql = `
+      SELECT 
+        h.id, h.name, h.icon, h.color, h.target_days,
+        COUNT(hl.id)::int AS completed_days
+      FROM habits h
+      LEFT JOIN habit_logs hl ON hl.habit_id = h.id 
+        AND hl.log_date >= $1 AND hl.log_date <= $2 
+        AND hl.is_completed = true
+      GROUP BY h.id, h.name, h.icon, h.color, h.target_days, h.sort_order
+      ORDER BY h.sort_order ASC, h.id ASC
+    `;
+    const habitsRes = await query(habitsSql, [startDate, endDate]);
+    const habitsList = habitsRes.rows.map((h) => {
+      const target = h.target_days || 7;
+      const rate = Math.min(100, Math.round((h.completed_days / target) * 100));
+      return {
+        ...h,
+        completion_rate: rate,
+      };
+    });
+
+    const totalHabitsCompletedDays = habitsList.reduce((sum, h) => sum + h.completed_days, 0);
+    const totalHabitsTargetDays = habitsList.reduce((sum, h) => sum + (h.target_days || 7), 0);
+    const overallHabitRate = totalHabitsTargetDays > 0
+      ? Math.round((totalHabitsCompletedDays / totalHabitsTargetDays) * 100)
+      : 0;
+
+    // 6. Upcoming Bills (Safe check if table exists)
+    let upcomingBills = [];
+    try {
+      const checkTable = await query(`
+        SELECT EXISTS (
+          SELECT 1 FROM information_schema.tables WHERE table_name = 'recurring_bills'
+        ) AS exists
+      `);
+      if (checkTable.rows[0]?.exists) {
+        const billsRes = await query(`
+          SELECT b.*, c.name AS category_name, c.color AS category_color, w.name AS wallet_name
+          FROM recurring_bills b
+          LEFT JOIN categories c ON b.category_id = c.id
+          LEFT JOIN wallets w ON b.wallet_id = w.id
+          WHERE b.is_active = true
+            AND b.next_due_date >= $1 AND b.next_due_date <= ($2::date + INTERVAL '7 days')
+          ORDER BY b.next_due_date ASC
+          LIMIT 5
+        `, [startDate, endDate]);
+        upcomingBills = billsRes.rows;
+      }
+    } catch {
+      upcomingBills = [];
+    }
+
+    return {
+      period: {
+        startDate,
+        endDate,
+        prevStartDate,
+        prevEndDate,
+      },
+      tasks: {
+        total: totalTasks,
+        completedCount: completedTasks.length,
+        pendingCount: pendingTasks.length,
+        completionRate: taskCompletionRate,
+        completedTasks,
+        pendingTasks,
+      },
+      financials: {
+        currentExpense,
+        currentIncome,
+        prevExpense,
+        prevIncome,
+        expenseDiff,
+        expenseDiffPercent,
+        incomeDiff,
+        incomeDiffPercent,
+      },
+      habits: {
+        list: habitsList,
+        overallRate: overallHabitRate,
+      },
+      upcomingBills,
+    };
+  },
+
   async getLayout() {
     const res = await query(`SELECT layout_config FROM dashboard_layouts WHERE id = 1 LIMIT 1`);
     if (res.rows.length > 0 && res.rows[0].layout_config) {

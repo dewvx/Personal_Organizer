@@ -1,10 +1,21 @@
 const { Pool, types } = require('pg');
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 require('dotenv').config();
 
 // PostgreSQL OID 1082 is DATE.
 // Prevent pg from converting DATE to a JavaScript Date object (which causes timezone shifts to UTC).
 // Always parse as clean raw string "YYYY-MM-DD".
 types.setTypeParser(1082, (val) => val);
+
+// Security Check: If running in test mode, ensure test database ends with '_test'
+if (process.env.NODE_ENV === 'test') {
+  if (!process.env.DB_NAME || !process.env.DB_NAME.endsWith('_test')) {
+    throw new Error(
+      `[SECURITY ERROR]: NODE_ENV is 'test' but DB_NAME "${process.env.DB_NAME}" does not end with '_test'. Tests must never touch the primary or non-test database!`
+    );
+  }
+}
 
 const poolConfig = process.env.DATABASE_URL
   ? {

@@ -586,6 +586,89 @@ const EntryModel = {
   },
 
   /**
+   * Bulk action for entries (reschedule, mark completed, archive) executed within a single DB transaction.
+   * If any entry fails, the entire batch rolls back.
+   */
+  async bulkAction({ entry_ids, action, target_date }) {
+    if (!Array.isArray(entry_ids) || entry_ids.length === 0) {
+      const error = new Error('entry_ids must be a non-empty array of entry IDs');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const validActions = ['reschedule_next_week', 'reschedule_tomorrow', 'mark_completed', 'archive'];
+    if (!validActions.includes(action)) {
+      const error = new Error(`Invalid action. Must be one of: ${validActions.join(', ')}`);
+      error.statusCode = 400;
+      throw error;
+    }
+
+    return await withTransaction(async (client) => {
+      const updatedEntries = [];
+
+      for (const rawId of entry_ids) {
+        const id = parseInt(rawId, 10);
+        if (isNaN(id)) {
+          throw new Error(`Invalid entry ID: ${rawId}`);
+        }
+
+        // Verify entry existence
+        const checkRes = await client.query('SELECT id, due_date, status, is_archived FROM entries WHERE id = $1', [id]);
+        if (checkRes.rowCount === 0) {
+          throw new Error(`Entry with ID ${id} not found.`);
+        }
+
+        let updateSql = '';
+        let params = [id];
+
+        if (action === 'reschedule_next_week') {
+          if (target_date) {
+            updateSql = `UPDATE entries SET due_date = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *`;
+            params = [id, target_date];
+          } else {
+            updateSql = `
+              UPDATE entries 
+              SET due_date = COALESCE(due_date, CURRENT_DATE) + INTERVAL '7 days', updated_at = CURRENT_TIMESTAMP 
+              WHERE id = $1 
+              RETURNING *
+            `;
+          }
+        } else if (action === 'reschedule_tomorrow') {
+          updateSql = `
+            UPDATE entries 
+            SET due_date = CURRENT_DATE + INTERVAL '1 day', updated_at = CURRENT_TIMESTAMP 
+            WHERE id = $1 
+            RETURNING *
+          `;
+        } else if (action === 'mark_completed') {
+          updateSql = `
+            UPDATE entries 
+            SET status = 'completed', updated_at = CURRENT_TIMESTAMP 
+            WHERE id = $1 
+            RETURNING *
+          `;
+        } else if (action === 'archive') {
+          updateSql = `
+            UPDATE entries 
+            SET is_archived = true, updated_at = CURRENT_TIMESTAMP 
+            WHERE id = $1 
+            RETURNING *
+          `;
+        }
+
+        const res = await client.query(updateSql, params);
+        updatedEntries.push(res.rows[0]);
+      }
+
+      return {
+        count: updatedEntries.length,
+        action,
+        entries: updatedEntries,
+      };
+    });
+  },
+
+  /**
    * Export all entries
    */
   async getAllForExport() {
