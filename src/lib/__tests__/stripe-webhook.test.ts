@@ -1,31 +1,90 @@
 import { describe, expect, it } from 'bun:test';
 import type Stripe from 'stripe';
-import { processStripeWebhookEvent, type StripeWebhookDb } from '../stripe-webhook';
+import {
+  processStripeWebhookEvent,
+  type StripeWebhookDb,
+  type StripeWebhookUserUpdateWhere,
+} from '../stripe-webhook';
 
-function createMockDb() {
+interface MockUserRow {
+  id: string;
+  isPro: boolean;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  stripePriceId: string | null;
+  stripeCurrentPeriodEnd: Date | null;
+}
+
+function matchesWhere(row: MockUserRow, where: StripeWebhookUserUpdateWhere): boolean {
+  if (where.id !== undefined && row.id !== where.id) {
+    return false;
+  }
+  if (
+    where.stripeCustomerId !== undefined &&
+    row.stripeCustomerId !== where.stripeCustomerId
+  ) {
+    return false;
+  }
+  if (
+    where.stripeSubscriptionId !== undefined &&
+    row.stripeSubscriptionId !== where.stripeSubscriptionId
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function createStatefulMockDb(initialUsers: MockUserRow[]) {
+  const users = initialUsers.map((u) => ({ ...u }));
   const calls: Array<{
-    where: Record<string, unknown>;
+    where: StripeWebhookUserUpdateWhere;
     data: Record<string, unknown>;
+    count: number;
   }> = [];
 
   const db: StripeWebhookDb = {
     user: {
-      async updateMany(args) {
-        calls.push({
-          where: args.where as Record<string, unknown>,
-          data: args.data as Record<string, unknown>,
-        });
-        return { count: 1 };
+      async updateMany({ where, data }) {
+        let count = 0;
+        for (const row of users) {
+          if (matchesWhere(row, where)) {
+            count += 1;
+            if (data.isPro !== undefined) row.isPro = data.isPro;
+            if (data.stripeCustomerId !== undefined) {
+              row.stripeCustomerId = data.stripeCustomerId;
+            }
+            if (data.stripeSubscriptionId !== undefined) {
+              row.stripeSubscriptionId = data.stripeSubscriptionId;
+            }
+            if (data.stripePriceId !== undefined) {
+              row.stripePriceId = data.stripePriceId;
+            }
+            if (data.stripeCurrentPeriodEnd !== undefined) {
+              row.stripeCurrentPeriodEnd = data.stripeCurrentPeriodEnd;
+            }
+          }
+        }
+        calls.push({ where, data: data as Record<string, unknown>, count });
+        return { count };
       },
     },
   };
 
-  return { db, calls };
+  return { db, users, calls };
 }
 
 describe('processStripeWebhookEvent', () => {
   it('activates Pro on checkout.session.completed and supports idempotent replay', async () => {
-    const { db, calls } = createMockDb();
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_1',
+        isPro: false,
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        stripeCurrentPeriodEnd: null,
+      },
+    ]);
 
     const event = {
       id: 'evt_checkout_1',
@@ -45,21 +104,28 @@ describe('processStripeWebhookEvent', () => {
 
     expect(first.handled).toBe(true);
     expect(second.handled).toBe(true);
-    expect(calls).toHaveLength(2);
-    expect(calls[0]).toEqual({
-      where: { id: 'user_1' },
-      data: {
-        isPro: true,
-        stripeCustomerId: 'cus_test_123',
-        stripeSubscriptionId: 'sub_test_123',
-      },
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: true,
+      stripeCustomerId: 'cus_test_123',
+      stripeSubscriptionId: 'sub_test_123',
+      stripePriceId: null,
+      stripeCurrentPeriodEnd: null,
     });
-    expect(calls[1]).toEqual(calls[0]);
   });
 
   it('updates isPro based on subscription status in customer.subscription.updated', async () => {
-    const { db, calls } = createMockDb();
     const periodEnd = 1798761600; // 2027-01-01T00:00:00.000Z
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_1',
+        isPro: false,
+        stripeCustomerId: 'cus_test_123',
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        stripeCurrentPeriodEnd: null,
+      },
+    ]);
 
     const activeEvent = {
       id: 'evt_sub_active',
@@ -84,15 +150,13 @@ describe('processStripeWebhookEvent', () => {
 
     const resActive = await processStripeWebhookEvent(activeEvent, db);
     expect(resActive.handled).toBe(true);
-    expect(calls[0]).toEqual({
-      where: { id: 'user_1' },
-      data: {
-        isPro: true,
-        stripeCustomerId: 'cus_test_123',
-        stripeSubscriptionId: 'sub_test_123',
-        stripePriceId: 'price_pro_1',
-        stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
-      },
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: true,
+      stripeCustomerId: 'cus_test_123',
+      stripeSubscriptionId: 'sub_test_123',
+      stripePriceId: 'price_pro_1',
+      stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
     });
 
     for (const status of ['canceled', 'unpaid', 'past_due'] as const) {
@@ -119,44 +183,122 @@ describe('processStripeWebhookEvent', () => {
 
       const res = await processStripeWebhookEvent(inactiveEvent, db);
       expect(res.handled).toBe(true);
-      const lastCall = calls[calls.length - 1];
-      expect(lastCall?.data.isPro).toBe(false);
+      expect(users[0]?.isPro).toBe(false);
     }
   });
 
-  it('revokes Pro and clears subscription fields on customer.subscription.deleted', async () => {
-    const { db, calls } = createMockDb();
+  it('does not allow stale subscription.updated to overwrite a newer active subscription', async () => {
+    const periodEnd = 1798761600;
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_1',
+        isPro: true,
+        stripeCustomerId: 'cus_test_123',
+        stripeSubscriptionId: 'sub_new_active',
+        stripePriceId: 'price_pro_1',
+        stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
+      },
+    ]);
 
-    const event = {
-      id: 'evt_sub_deleted',
+    const staleEvent = {
+      id: 'evt_sub_old_canceled',
+      type: 'customer.subscription.updated',
+      data: {
+        object: {
+          id: 'sub_old_1',
+          customer: 'cus_test_123',
+          status: 'canceled',
+          metadata: { userId: 'user_1' },
+          items: {
+            data: [
+              {
+                price: { id: 'price_pro_old' },
+                current_period_end: 1700000000,
+              },
+            ],
+          },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    const result = await processStripeWebhookEvent(staleEvent, db);
+    expect(result.handled).toBe(true);
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: true,
+      stripeCustomerId: 'cus_test_123',
+      stripeSubscriptionId: 'sub_new_active',
+      stripePriceId: 'price_pro_1',
+      stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
+    });
+  });
+
+  it('revokes Pro on matching subscription.deleted and protects newer active subscription from stale deleted event', async () => {
+    const periodEnd = new Date('2027-01-01T00:00:00.000Z');
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_1',
+        isPro: true,
+        stripeCustomerId: 'cus_test_123',
+        stripeSubscriptionId: 'sub_new_active',
+        stripePriceId: 'price_pro_1',
+        stripeCurrentPeriodEnd: periodEnd,
+      },
+    ]);
+
+    const staleDeletedEvent = {
+      id: 'evt_sub_old_deleted',
       type: 'customer.subscription.deleted',
       data: {
         object: {
-          id: 'sub_test_123',
+          id: 'sub_old_1',
           customer: 'cus_test_123',
           status: 'canceled',
-          metadata: {},
+          metadata: { userId: 'user_1' },
           items: { data: [] },
         },
       },
     } as unknown as Stripe.Event;
 
-    const result = await processStripeWebhookEvent(event, db);
-    expect(result.handled).toBe(true);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual({
-      where: { stripeSubscriptionId: 'sub_test_123' },
+    const staleResult = await processStripeWebhookEvent(staleDeletedEvent, db);
+    expect(staleResult.handled).toBe(true);
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: true,
+      stripeCustomerId: 'cus_test_123',
+      stripeSubscriptionId: 'sub_new_active',
+      stripePriceId: 'price_pro_1',
+      stripeCurrentPeriodEnd: periodEnd,
+    });
+
+    const activeDeletedEvent = {
+      id: 'evt_sub_new_deleted',
+      type: 'customer.subscription.deleted',
       data: {
-        isPro: false,
-        stripeSubscriptionId: null,
-        stripePriceId: null,
-        stripeCurrentPeriodEnd: null,
+        object: {
+          id: 'sub_new_active',
+          customer: 'cus_test_123',
+          status: 'canceled',
+          metadata: { userId: 'user_1' },
+          items: { data: [] },
+        },
       },
+    } as unknown as Stripe.Event;
+
+    const activeResult = await processStripeWebhookEvent(activeDeletedEvent, db);
+    expect(activeResult.handled).toBe(true);
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: false,
+      stripeCustomerId: 'cus_test_123',
+      stripeSubscriptionId: null,
+      stripePriceId: null,
+      stripeCurrentPeriodEnd: null,
     });
   });
 
   it('ignores unrecognized event types without DB writes', async () => {
-    const { db, calls } = createMockDb();
+    const { db, calls } = createStatefulMockDb([]);
 
     const event = {
       id: 'evt_unknown',

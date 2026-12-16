@@ -10,7 +10,7 @@ export const authConfig: NextAuthConfig = {
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
-      const protectedPrefixes = ['/dashboard', '/scan', '/finance', '/entries', '/dorm'];
+      const protectedPrefixes = ['/dashboard', '/scan', '/finance', '/entries', '/dorm', '/billing'];
       const isProtected = protectedPrefixes.some((prefix) =>
         nextUrl.pathname.startsWith(prefix)
       );

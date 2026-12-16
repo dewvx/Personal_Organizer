@@ -29,12 +29,24 @@ export async function POST(req: Request) {
         id: true,
         email: true,
         name: true,
+        isPro: true,
         stripeCustomerId: true,
+        stripeSubscriptionId: true,
       },
     });
 
     if (!user) {
       return NextResponse.json({ error: 'ไม่พบข้อมูลผู้ใช้งาน' }, { status: 404 });
+    }
+
+    if (user.isPro || user.stripeSubscriptionId) {
+      return NextResponse.json(
+        {
+          error:
+            'บัญชีของคุณมีแพ็กเกจ Pro หรือการสมัครสมาชิกที่ใช้งานอยู่แล้ว กรุณาจัดการผ่านหน้า Billing Portal',
+        },
+        { status: 409 }
+      );
     }
 
     let customerId = user.stripeCustomerId;

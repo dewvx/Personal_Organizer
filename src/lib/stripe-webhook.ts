@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 export interface StripeWebhookUserUpdateWhere {
   id?: string;
   stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
+  stripeSubscriptionId?: string | null;
 }
 
 export interface StripeWebhookUserUpdateData {
@@ -106,9 +106,11 @@ export async function processStripeWebhookEvent(
       await updateWithFallback(
         db,
         [
-          userId ? { id: userId } : null,
-          customerId ? { stripeCustomerId: customerId } : null,
           { stripeSubscriptionId: subscription.id },
+          userId ? { id: userId, stripeSubscriptionId: null } : null,
+          customerId
+            ? { stripeCustomerId: customerId, stripeSubscriptionId: null }
+            : null,
         ],
         data
       );
@@ -138,8 +140,10 @@ export async function processStripeWebhookEvent(
         db,
         [
           { stripeSubscriptionId: subscription.id },
-          userId ? { id: userId } : null,
-          customerId ? { stripeCustomerId: customerId } : null,
+          userId ? { id: userId, stripeSubscriptionId: null } : null,
+          customerId
+            ? { stripeCustomerId: customerId, stripeSubscriptionId: null }
+            : null,
         ],
         data
       );

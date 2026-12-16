@@ -10,6 +10,7 @@ export const config = {
     '/finance/:path*',
     '/entries/:path*',
     '/dorm/:path*',
+    '/billing/:path*',
     '/login',
     '/register',
   ],
