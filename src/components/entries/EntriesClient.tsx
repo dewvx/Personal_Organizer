@@ -122,7 +122,9 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
   const [subItems, setSubItems] = useState<SubItemDraft[]>([]);
 
   const completedEntries = entries.filter((e) => e.status === 'completed');
-  const pendingEntries = entries.filter((e) => e.status !== 'completed');
+  const pendingEntries = entries.filter(
+    (e) => e.status === 'pending' || e.status === 'in_progress'
+  );
 
   const visibleEntries =
     filter === 'all'
@@ -278,6 +280,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
   }
 
   function handleDeleteEntry(entryId: string) {
+    if (!window.confirm('ต้องการลบรายการนี้หรือไม่?')) return;
     setFeedback(null);
     setBusyKey(`delete:${entryId}`);
     startTransition(async () => {

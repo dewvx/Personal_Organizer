@@ -686,12 +686,40 @@ export async function deleteDormBill(billId: string): Promise<ActionResult> {
       return { ok: false, error: 'ไม่พบบิลที่ต้องการลบ' };
     }
 
-    const result = await prisma.dormBill.deleteMany({
-      where: { id: parsedId.data, userId },
+    const outcome = await prisma.$transaction(async (tx) => {
+      const bill = await tx.dormBill.findFirst({
+        where: { id: parsedId.data, userId },
+        select: {
+          id: true,
+          shares: {
+            where: { isSettled: true },
+            select: { id: true },
+          },
+        },
+      });
+
+      if (!bill) {
+        return 'not_found';
+      }
+      if (bill.shares.length > 0) {
+        return 'has_settled_shares';
+      }
+
+      const result = await tx.dormBill.deleteMany({
+        where: { id: parsedId.data, userId },
+      });
+
+      return result.count === 1 ? 'deleted' : 'not_found';
     });
 
-    if (result.count !== 1) {
+    if (outcome === 'not_found') {
       return { ok: false, error: 'ไม่พบบิลที่ต้องการลบ' };
+    }
+    if (outcome === 'has_settled_shares') {
+      return {
+        ok: false,
+        error: 'ไม่สามารถลบบิลที่มีรายการเคลียร์ยอดแล้วได้ กรุณายกเลิกการเคลียร์ยอดก่อนลบบิล',
+      };
     }
 
     revalidateDormPaths();

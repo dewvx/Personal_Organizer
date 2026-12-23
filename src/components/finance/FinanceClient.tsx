@@ -196,21 +196,33 @@ function BudgetProgressRow({
         </div>
 
         {isEditing ? (
-          <div className="flex items-center gap-1.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSave();
+            }}
+            className="flex items-center gap-1.5"
+          >
             <input
               type="number"
               min="0"
               step="0.01"
+              autoFocus
               value={editValue}
               onChange={(e) => onEditChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onCancel();
+                }
+              }}
               disabled={isBusy}
               placeholder="งบ (บาท)"
               className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
             />
             <button
-              type="button"
+              type="submit"
               disabled={isBusy}
-              onClick={onSave}
               className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
@@ -225,7 +237,7 @@ function BudgetProgressRow({
             >
               <X className="h-3.5 w-3.5" />
             </button>
-          </div>
+          </form>
         ) : (
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-600">
@@ -405,6 +417,7 @@ export function FinanceClient({
   }
 
   function handleArchiveWallet(walletId: string) {
+    if (!window.confirm('ต้องการเก็บถาวรกระเป๋าเงินนี้หรือไม่?')) return;
     void executeAction(
       () => archiveWallet(walletId),
       'เก็บถาวรกระเป๋าเงินเรียบร้อยแล้ว'
@@ -482,6 +495,7 @@ export function FinanceClient({
   }
 
   function handleDeleteCategory(categoryId: string) {
+    if (!window.confirm('ต้องการลบหมวดหมู่นี้หรือไม่?')) return;
     void executeAction(
       () => deleteCategory(categoryId),
       'ลบหมวดหมู่เรียบร้อยแล้ว'
@@ -511,6 +525,9 @@ export function FinanceClient({
   }
 
   function handleDeleteTransaction(transactionId: string) {
+    if (!window.confirm('ต้องการลบรายการนี้หรือไม่? ยอดเงินในกระเป๋าที่เกี่ยวข้องจะถูกปรับคืนโดยอัตโนมัติ')) {
+      return;
+    }
     void executeAction(
       () => deleteTransaction(transactionId),
       'ลบรายการและปรับยอดกระเป๋าเงินเรียบร้อยแล้ว'
@@ -592,7 +609,7 @@ export function FinanceClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
-            <span>{showWalletForm ? 'ปิดฟอร์ม' : '+ เพิ่มกระเป๋า'}</span>
+            <span>{showWalletForm ? 'ปิดฟอร์ม' : 'เพิ่มกระเป๋า'}</span>
           </button>
         </div>
 
@@ -676,7 +693,7 @@ export function FinanceClient({
 
         {wallets.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
-            ยังไม่มีกระเป๋าเงิน กดปุ่ม &ldquo;+ เพิ่มกระเป๋า&rdquo; เพื่อเริ่มต้นใช้งาน
+            ยังไม่มีกระเป๋าเงิน กดปุ่ม &ldquo;เพิ่มกระเป๋า&rdquo; เพื่อเริ่มต้นใช้งาน
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1017,7 +1034,7 @@ export function FinanceClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
-            <span>{showCategoryForm ? 'ปิดฟอร์ม' : '+ เพิ่มหมวดหมู่'}</span>
+            <span>{showCategoryForm ? 'ปิดฟอร์ม' : 'เพิ่มหมวดหมู่'}</span>
           </button>
         </div>
 

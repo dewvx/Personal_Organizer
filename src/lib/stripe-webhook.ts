@@ -73,8 +73,11 @@ export async function processStripeWebhookEvent(
       await updateWithFallback(
         db,
         [
-          userId ? { id: userId } : null,
-          customerId ? { stripeCustomerId: customerId } : null,
+          subscriptionId ? { stripeSubscriptionId: subscriptionId } : null,
+          userId ? { id: userId, stripeSubscriptionId: null } : null,
+          customerId
+            ? { stripeCustomerId: customerId, stripeSubscriptionId: null }
+            : null,
         ],
         data
       );

@@ -184,6 +184,7 @@ export function DormClient({
         ? effectiveSelectedFriendIds.length + 1
         : effectiveSelectedFriendIds.length;
       const amounts = calculateSplitAmounts(parsedTotal, count);
+      if (amounts.some((a) => a <= 0)) return null;
       return {
         participantCount: count,
         perPersonText: formatBaht(amounts[amounts.length - 1]),
@@ -194,6 +195,7 @@ export function DormClient({
     const distinctFriends = new Set([effectivePayerFriendId, ...effectiveSelectedFriendIds]);
     const count = Math.max(2, distinctFriends.size + 1);
     const amounts = calculateSplitAmounts(parsedTotal, count);
+    if (amounts.some((a) => a <= 0)) return null;
     return {
       participantCount: count,
       perPersonText: formatBaht(amounts[0]),
@@ -335,6 +337,7 @@ export function DormClient({
   }
 
   function handleDeleteBill(billId: string) {
+    if (!window.confirm('ต้องการลบบิลหารนี้หรือไม่?')) return;
     runAction(async () => {
       const res = await deleteDormBill(billId);
       if (!res.ok) {
@@ -376,6 +379,7 @@ export function DormClient({
   }
 
   function handleDeleteFriend(friendId: string) {
+    if (!window.confirm('ต้องการลบหรือเก็บถาวรรายชื่อเพื่อนคนนี้หรือไม่?')) return;
     runAction(async () => {
       const res = await deleteDormFriend(friendId);
       if (!res.ok) {
@@ -946,7 +950,7 @@ export function DormClient({
                 ยังไม่มีรายการหารบิลหอพัก
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                กดปุ่ม &ldquo;+ หารบิลใหม่&rdquo; เพื่อเริ่มหารค่าน้ำ ค่าไฟ หรือค่าอาหารกับเพื่อน
+                กดปุ่ม &ldquo;หารบิลใหม่&rdquo; เพื่อเริ่มหารค่าน้ำ ค่าไฟ หรือค่าอาหารกับเพื่อน
               </p>
             </div>
           ) : (

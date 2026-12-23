@@ -333,34 +333,43 @@ export async function POST(req: Request) {
 
             const matchedCategory = matchBestCategory(categories, categoryName);
 
-            const createdTx = await prisma.$transaction(async (tx) => {
-              const updated = await tx.wallet.updateMany({
-                where: {
-                  id: matchedWallet.id,
-                  userId,
-                  isArchived: false,
-                },
-                data: { balance: { decrement: normalizedAmount } },
-              });
+            let createdTx: { id: string };
+            try {
+              createdTx = await prisma.$transaction(async (tx) => {
+                const updated = await tx.wallet.updateMany({
+                  where: {
+                    id: matchedWallet.id,
+                    userId,
+                    isArchived: false,
+                  },
+                  data: { balance: { decrement: normalizedAmount } },
+                });
 
-              if (updated.count !== 1) {
-                throw new Error('WALLET_UPDATE_FAILED');
-              }
+                if (updated.count !== 1) {
+                  throw new Error('WALLET_UPDATE_FAILED');
+                }
 
-              return tx.transaction.create({
-                data: {
-                  userId,
-                  walletId: matchedWallet.id,
-                  categoryId: matchedCategory?.id ?? null,
-                  type: 'expense',
-                  amount: normalizedAmount,
-                  merchant: merchant.trim(),
-                  source: 'manual',
-                  transactionDate: parsedDate,
-                },
-                select: { id: true },
+                return tx.transaction.create({
+                  data: {
+                    userId,
+                    walletId: matchedWallet.id,
+                    categoryId: matchedCategory?.id ?? null,
+                    type: 'expense',
+                    amount: normalizedAmount,
+                    merchant: merchant.trim(),
+                    source: 'manual',
+                    transactionDate: parsedDate,
+                  },
+                  select: { id: true },
+                });
               });
-            });
+            } catch (err) {
+              console.error('[AI Assistant createExpenseFromText Error]:', err);
+              return {
+                ok: false,
+                error: 'ไม่สามารถบันทึกค่าใช้จ่ายลงกระเป๋าเงินได้ กรุณาลองใหม่อีกครั้ง',
+              };
+            }
 
             revalidatePath('/dashboard');
             revalidatePath('/finance');

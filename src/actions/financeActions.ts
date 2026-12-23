@@ -296,7 +296,7 @@ export async function createTransaction(
     }
 
     const targetWalletId =
-      data.type === 'transfer' ? (data.toWalletId?.trim() ?? null) : null;
+      data.type === 'transfer' ? (data.toWalletId ?? null) : null;
     if (data.type === 'transfer') {
       if (!targetWalletId) {
         return { ok: false, error: 'กรุณาเลือกกระเป๋าเงินปลายทาง' };
@@ -414,10 +414,13 @@ export async function deleteTransaction(
         Number(existing.amount)
       );
 
-      await tx.wallet.updateMany({
+      const sourceReversal = await tx.wallet.updateMany({
         where: { id: existing.walletId, userId },
         data: balanceChangeData(sourceDelta),
       });
+      if (sourceReversal.count !== 1) {
+        throw new Error('SOURCE_WALLET_REVERSAL_FAILED');
+      }
 
       if (
         existing.type === 'transfer' &&

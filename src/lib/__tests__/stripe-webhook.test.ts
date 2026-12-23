@@ -312,4 +312,127 @@ describe('processStripeWebhookEvent', () => {
     expect(result).toEqual({ handled: false, action: 'ignored' });
     expect(calls).toHaveLength(0);
   });
+
+  it('sets isPro true when customer.subscription.updated has status trialing', async () => {
+    const periodEnd = 1798761600;
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_trial',
+        isPro: false,
+        stripeCustomerId: 'cus_trial_1',
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        stripeCurrentPeriodEnd: null,
+      },
+    ]);
+
+    const trialingEvent = {
+      id: 'evt_sub_trialing',
+      type: 'customer.subscription.updated',
+      data: {
+        object: {
+          id: 'sub_trial_1',
+          customer: 'cus_trial_1',
+          status: 'trialing',
+          metadata: { userId: 'user_trial' },
+          items: {
+            data: [
+              {
+                price: { id: 'price_pro_1' },
+                current_period_end: periodEnd,
+              },
+            ],
+          },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    const result = await processStripeWebhookEvent(trialingEvent, db);
+    expect(result).toEqual({ handled: true, action: 'subscription_updated' });
+    expect(users[0]).toEqual({
+      id: 'user_trial',
+      isPro: true,
+      stripeCustomerId: 'cus_trial_1',
+      stripeSubscriptionId: 'sub_trial_1',
+      stripePriceId: 'price_pro_1',
+      stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
+    });
+  });
+
+  it('returns checkout_missing_user with zero DB writes when userId and customer are absent', async () => {
+    const { db, calls } = createStatefulMockDb([]);
+
+    const event = {
+      id: 'evt_checkout_missing',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_missing',
+          customer: null,
+          subscription: 'sub_orphan',
+          metadata: {},
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    const result = await processStripeWebhookEvent(event, db);
+    expect(result).toEqual({ handled: false, action: 'checkout_missing_user' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('prevents out-of-order checkout.session.completed replay from overwriting a newer subscription', async () => {
+    const periodEnd = new Date('2027-01-01T00:00:00.000Z');
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_1',
+        isPro: true,
+        stripeCustomerId: 'cus_new',
+        stripeSubscriptionId: 'sub_new',
+        stripePriceId: 'price_pro_new',
+        stripeCurrentPeriodEnd: periodEnd,
+      },
+    ]);
+
+    const staleCheckoutEvent = {
+      id: 'evt_checkout_old',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_old',
+          customer: 'cus_old',
+          subscription: 'sub_old',
+          metadata: { userId: 'user_1' },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    const staleResult = await processStripeWebhookEvent(staleCheckoutEvent, db);
+    expect(staleResult).toEqual({ handled: true, action: 'checkout_completed' });
+    expect(users[0]).toEqual({
+      id: 'user_1',
+      isPro: true,
+      stripeCustomerId: 'cus_new',
+      stripeSubscriptionId: 'sub_new',
+      stripePriceId: 'price_pro_new',
+      stripeCurrentPeriodEnd: periodEnd,
+    });
+
+    const replayNewCheckoutEvent = {
+      id: 'evt_checkout_new_replay',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_new',
+          customer: 'cus_new',
+          subscription: 'sub_new',
+          metadata: { userId: 'user_1' },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    const replayResult = await processStripeWebhookEvent(replayNewCheckoutEvent, db);
+    expect(replayResult).toEqual({ handled: true, action: 'checkout_completed' });
+    expect(users[0]?.stripeSubscriptionId).toBe('sub_new');
+    expect(users[0]?.isPro).toBe(true);
+  });
 });

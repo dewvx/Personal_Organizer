@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeReceiptHash, extractSlipWithGemini } from '@/lib/ai';
-import { evaluateAiScanQuota } from '@/lib/quota';
+import { refundAiScanQuota, reserveAiScanQuota } from '@/lib/quota';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_SIZE_BYTES = 6 * 1024 * 1024; // 6 MB
@@ -12,6 +12,16 @@ export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }, { status: 401 });
+    }
+
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      return NextResponse.json(
+        {
+          error:
+            'ยังไม่ได้ตั้งค่า GOOGLE_GENERATIVE_AI_API_KEY ในไฟล์ .env กรุณาใส่ Gemini API Key ก่อนใช้งานสแกนสลิป AI',
+        },
+        { status: 500 }
+      );
     }
 
     const formData = await req.formData();
@@ -40,11 +50,24 @@ export async function POST(req: Request) {
     const receiptHash = computeReceiptHash(imageBuffer);
 
     const now = new Date();
-    const [user, categories, wallets, existingByHash] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { isPro: true, aiScanCountMonth: true, aiScanResetAt: true },
-      }),
+    const reservation = await reserveAiScanQuota(session.user.id, now);
+    if (!reservation.allowed) {
+      if (reservation.reason === 'not_found') {
+        return NextResponse.json({ error: 'ไม่พบข้อมูลผู้ใช้งาน' }, { status: 404 });
+      }
+      return NextResponse.json(
+        {
+          error:
+            'คุณใช้โควตาสแกนสลิป AI ฟรีครบ 20 ครั้งในเดือนนี้แล้ว กรุณาอัปเกรดเป็น Pro เพื่อสแกนไม่จำกัด',
+          code: 'QUOTA_EXCEEDED',
+          limit: reservation.limit,
+          used: reservation.used,
+        },
+        { status: 429 }
+      );
+    }
+
+    const [categories, wallets, existingByHash] = await Promise.all([
       prisma.category.findMany({
         where: { userId: session.user.id },
         orderBy: { sortOrder: 'asc' },
@@ -61,43 +84,47 @@ export async function POST(req: Request) {
       }),
     ]);
 
-    if (!user) {
-      return NextResponse.json({ error: 'ไม่พบข้อมูลผู้ใช้งาน' }, { status: 404 });
+    let extraction;
+    try {
+      extraction = await extractSlipWithGemini({
+        imageBuffer,
+        mimeType: file.type,
+        categories,
+        wallets,
+      });
+    } catch (geminiErr) {
+      if (reservation.reserved) {
+        try {
+          await refundAiScanQuota(session.user.id);
+        } catch (refundErr) {
+          console.error('[AI Scan Slip Refund Error]:', refundErr);
+        }
+      }
+      throw geminiErr;
     }
 
-    const quota = evaluateAiScanQuota(user, now);
-    if (!quota.allowed) {
-      return NextResponse.json(
-        {
-          error:
-            'คุณใช้โควตาสแกนสลิป AI ฟรีครบ 20 ครั้งในเดือนนี้แล้ว กรุณาอัปเกรดเป็น Pro เพื่อสแกนไม่จำกัด',
-          code: 'QUOTA_EXCEEDED',
-          limit: quota.limit,
-          used: quota.effectiveCount,
-        },
-        { status: 429 }
+    if (reservation.isPro) {
+      const startOfUtcMonth = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
       );
+      const resetResult = await prisma.user.updateMany({
+        where: {
+          id: session.user.id,
+          isPro: true,
+          OR: [{ aiScanResetAt: null }, { aiScanResetAt: { lt: startOfUtcMonth } }],
+        },
+        data: {
+          aiScanCountMonth: 1,
+          aiScanResetAt: now,
+        },
+      });
+      if (resetResult.count === 0) {
+        await prisma.user.updateMany({
+          where: { id: session.user.id, isPro: true },
+          data: { aiScanCountMonth: { increment: 1 } },
+        });
+      }
     }
-
-    const extraction = await extractSlipWithGemini({
-      imageBuffer,
-      mimeType: file.type,
-      categories,
-      wallets,
-    });
-
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: quota.needsReset
-        ? {
-            aiScanCountMonth: 1,
-            aiScanResetAt: now,
-          }
-        : {
-            aiScanCountMonth: { increment: 1 },
-            ...(user.aiScanResetAt ? {} : { aiScanResetAt: now }),
-          },
-    });
 
     const validCategoryIds = new Set(categories.map((c) => c.id));
     const validWalletIds = new Set(wallets.map((w) => w.id));
@@ -139,8 +166,9 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error('[AI Scan Slip Error]:', err);
-    const message =
-      err instanceof Error ? err.message : 'ไม่สามารถวิเคราะห์สลิปได้ กรุณาลองใหม่อีกครั้ง';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: 'ไม่สามารถวิเคราะห์สลิปได้ กรุณาลองใหม่อีกครั้ง' },
+      { status: 500 }
+    );
   }
 }
