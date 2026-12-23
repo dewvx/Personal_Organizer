@@ -1,132 +1,64 @@
-# Personal Organizer — ระบบจัดการรายการและบันทึกข้อมูลส่วนตัวแบบ All-in-One
-> **"One App, All Your Lists."**
+# Personal Organizer v2 — Next.js + Bun + Prisma + Gemini AI
 
-เว็บแอปพลิเคชันจัดการรายการและบันทึกข้อมูลส่วนตัวแบบครบวงจร ออกแบบภายใต้แนวคิด **Modern Minimalist Dashboard** ที่เน้นความเรียบง่าย คล่องตัว และรองรับการใช้งานผ่านโทรศัพท์มือถือเป็นหลัก (Mobile-First)
+> **"One App, All Your Lists."** — เวอร์ชัน rearchitected (v2) บน Tech Stack สมัยใหม่: **Bun, Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Prisma 6, PostgreSQL, NextAuth v5, Vercel AI SDK (Gemini) และ Stripe**
 
----
-
-## 🌟 ฟีเจอร์หลัก (Core Features & Enhancements)
-
-- 📝 **Notes & Journal (ระบบบันทึกโน้ตและไดอารี่):**
-  - บันทึกไอเดีย โน้ตอิสระ ไดอารี่ประจำวัน และ Scratchpad จดด่วน
-  - ระบบ **Mood Tracker** ติดตามอารมณ์ความรู้สึก 5 ระดับ (😄, 🙂, 😐, 🙁, 😫) พร้อม Calendar Heatmap
-  - เชื่อมโยงโน้ตเข้ากับ Task หรือ Goal ได้ พร้อมระบบปักหมุด (Pin to top) และค้นหาแท็ก
-- 💰 **Income & Expense Tracker (ระบบบัญชีและการเงินแบบ All-in-One):**
-  - รองรับหลายกระเป๋าเงิน (เงินสด, บัญชีธนาคาร, บัตรเครดิต, E-Wallet, เงินออม)
-  - จัดการรายรับ รายจ่าย และโอนเงินระหว่างกระเป๋า (Auto-balance atomic update)
-  - สรุปตัวเลขเงินออมสุทธิ (Net Savings) และอัตราการออม (Savings Rate %)
-  - ตั้งงบประมาณรายเดือน (Monthly Budgets) แยกตามหมวดหมู่
-- 🔔 **Smart Reminders (ระบบเตือนความจำอัจฉริยะ):**
-  - ตั้งเวลาเตือนความจำพร้อมกำหนดรอบทำซ้ำ (ทุกวัน, ทุกสัปดาห์, ทุกเดือน)
-  - ระบบ **Snooze** เลื่อนเตือน (+15 นาที, +1 ชม., +1 วัน)
-  - ระบบ **Daily Digest** สรุปภารกิจยามเช้า และ **Weekly Summary** สรุปผลงานประจำสัปดาห์อัตโนมัติ
-- 📊 **Dashboard & Expense Analytics:**
-  - สรุปตัวเลขสถิติรายการทั้งหมด, งานค้าง, รายการที่เสร็จสิ้น, รายการโปรด
-  - แถบเตือนงานค้างเกินกำหนด (Overdue) และงาน 7 วันข้างหน้า
-  - **Expense Analytics:** แถบวิเคราะห์สัดส่วนรายจ่ายแยกตามหมวดหมู่ (เปอร์เซ็นต์และยอดเงินจริง)
-- 🛒 **Sub-Items / Checklist & Granular Expenses (รายการย่อย & คำนวณรายจ่ายอัตโนมัติ):**
-  - รองรับการกรอกรายการย่อยในแต่ละบันทึก เช่น รายการซื้อของที่ตลาด (1. ผัก 50฿, 2. ผลไม้ 100฿)
-  - **Auto-Calculate Total Amount:** ระบบจะรวมยอดเงินและจำนวนชิ้นจากรายการย่อยขึ้นมาเป็นยอดรวมของรายการให้อัตโนมัติ
-  - Checkbox ติ๊กถูกทำเครื่องหมายรายการย่อยได้ทันทีจากหน้าการ์ด พร้อมแถบ Progress Bar
-- 🌙 **Dark Mode (โหมดมืด-สว่าง):** สลับโหมดใช้งานกลางคืนหรือกลางวันได้ง่ายด้วย 1-Click พร้อมบันทึกลง LocalStorage
-- 📥 **Export & Backup Data:** ส่งออกข้อมูลทั้งหมดเป็นไฟล์ **Excel (CSV)** (รองรับภาษาไทย 100%) หรือไฟล์ **JSON** สำรองข้อมูล
-- 🔄 **Recurring Tasks:** รองรับการตั้งค่ารายการทำซ้ำ (ทุกวัน, ทุกสัปดาห์, ทุกเดือน)
-- 🗂️ **Custom Categories:** ผู้ใช้สร้างและจัดการหมวดหมู่ได้เอง 100% พร้อมเลือกไอคอนและสีประจำหมวดหมู่
-- 🔍 **Search & Multi-Filter:** ระบบค้นหาแบบเรียลไทม์ และฟิลเตอร์ตามหมวดหมู่, สถานะ, ความสำคัญ, วันที่, หรือปักหมุด
-- ⭐ **Favorites & Archive:** ปักหมุดรายการสำคัญ และเก็บรายการเข้าคลัง Archive เมื่อไม่ต้องการให้แสดงในหน้าหลัก
+*(เวอร์ชันเดิม Express + Vite ถูกเก็บ tag ไว้ใน Git ที่ `v1-express-vite`)*
 
 ---
 
-## 🛠️ เทคโนโลยีที่ใช้ (Tech Stack)
+## Tech Stack
 
-### Frontend
-- **Framework:** React.js 18 + Vite + TypeScript
-- **Styling:** Tailwind CSS (Class-based Dark Mode + Clean Minimal Palette)
-- **Icons:** Lucide React Icons
-- **HTTP Client:** Axios
-
-### Backend
-- **Runtime:** Node.js
-- **Web Framework:** Express.js (Layered Architecture: Routes, Controllers, Services, Models)
-- **Database Driver:** `pg` (node-postgres) พร้อม Connection Pool และ Parameterized Queries ป้องกัน SQL Injection 100%
-
-### Database
-- **DBMS:** PostgreSQL 17 / 18
-- **Schema & Features:** ตาราง `categories`, `entries`, `entry_items`, JSONB สำหรับจัดเก็บ Tags, Triggers สำหรับ `updated_at`, Foreign Keys CASCADE, และ GIN/B-Tree Indexes
+- **Runtime & Package Manager:** Bun (`bun install`, `bun test`, `bun run dev`)
+- **Full-Stack Framework:** Next.js 15 App Router (Server Components, Server Actions, Route Handlers)
+- **Language & Styling:** TypeScript + Tailwind CSS
+- **Database & ORM:** PostgreSQL + Prisma (`prisma/schema.prisma`)
+- **Authentication:** NextAuth v5 (`Credentials` + JWT Edge Middleware)
+- **AI Engine:** Vercel AI SDK (`ai` + `@ai-sdk/google` ด้วย `gemini-2.5-flash`) + Zod Structured Output
+- **Payments (Phase 4):** Stripe SDK (`src/lib/stripe.ts`)
 
 ---
 
-## 📁 โครงสร้างโปรเจกต์ (Project Structure)
+## ฟีเจอร์ที่พร้อมใช้งานในเฟสปัจจุบัน
 
-```
-Personal_Organizer/
-├── backend/                  # RESTful API Server (Node.js + Express)
-│   ├── src/
-│   │   ├── config/           # Database pool & environment
-│   │   ├── controllers/      # Route controllers (Entry, Category, Dashboard)
-│   │   ├── middlewares/      # Error handler & validations
-│   │   ├── models/           # Data access & SQL queries (entryModel, entryItemModel, categoryModel)
-│   │   ├── routes/           # Express routers
-│   │   ├── scripts/          # Database auto-init script
-│   │   ├── services/         # Business logic
-│   │   ├── utils/            # Standard response helpers
-│   │   └── app.js            # Express app
-│   ├── .env.example
-│   ├── package.json
-│   └── server.js             # Server startup
-│
-├── frontend/                 # Client Application (React + Vite + TS)
-│   ├── src/
-│   │   ├── components/       # UI Components, Layouts, Entries, Dashboard
-│   │   ├── context/          # ToastContext, ThemeContext (Dark Mode)
-│   │   ├── hooks/            # Custom hooks
-│   │   ├── pages/            # Dashboard, AllLists, Categories, Favorites, Archive
-│   │   ├── services/         # API clients (EntryService with Export)
-│   │   ├── types/            # TypeScript interfaces
-│   │   └── index.css         # Tailwind directives & styles
-│   ├── .env.example
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── vite.config.ts
-│
-├── database/                 # PostgreSQL Scripts
-│   ├── schema.sql            # Table definitions (entries, entry_items, categories)
-│   └── seeds.sql             # Starter categories, sample entries, and sub-items
-│
-├── package.json              # Monorepo root scripts
-└── README.md
-```
+- **Multi-user Authentication:** สมัครสมาชิก / เข้าสู่ระบบด้วย NextAuth v5 (สร้างหมวดหมู่และกระเป๋าเงินเริ่มต้นอัตโนมัติเมื่อสมัคร)
+- **Dashboard (Server Component):** สรุปยอดรวมกระเป๋าเงิน รายรับ-รายจ่ายเดือนปัจจุบัน และรายการธุรกรรมล่าสุด
+- **AI Slip & Receipt Scanner (`/scan`):**
+  - อัปโหลดหรือถ่ายภาพสลิปโอนเงินไทย / ใบเสร็จร้านค้า (ย่อรูปฝั่ง client ก่อนส่ง)
+  - Gemini วิเคราะห์ยอดเงิน, วันที่ (แปลง พ.ศ. → ค.ศ.), เลขอ้างอิง, รายการสินค้าย่อย และเลือกหมวดหมู่/กระเป๋าเงินจริงของผู้ใช้ให้อัตโนมัติ
+  - ตรวจจับสลิปซ้ำด้วย `SHA-256` hash + `referenceCode`
+  - กดยืนยันเพื่อบันทึกลง PostgreSQL และอัปเดตยอดกระเป๋าเงินแบบ Atomic (`prisma.$transaction`)
 
 ---
 
-## 🚀 วิธีการรันใช้งานระบบ
+## การติดตั้งและรันใช้งาน
 
-### 1. การตั้งค่า Database (PostgreSQL)
-ตรวจสอบการตั้งค่าในไฟล์ `backend/.env`:
-```env
-PORT=5000
-NODE_ENV=development
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=รหัสผ่าน_PostgreSQL_ของคุณ
-DB_NAME=personal_organizer
-CLIENT_URL=http://localhost:5173
-```
+1. **ติดตั้ง Dependencies:**
+   ```bash
+   bun install
+   ```
 
-รันคำสั่งเพื่อสร้างตารางและอัปเดต Schema ล่าสุด (รวมถึงตาราง `entry_items`):
-```bash
-npm run db:init
-```
+2. **ตั้งค่า `.env`:** (คัดลอกจาก `.env.example`)
+   - `DATABASE_URL`: PostgreSQL connection string
+   - `AUTH_SECRET`: secret สำหรับ NextAuth v5
+   - `GOOGLE_GENERATIVE_AI_API_KEY`: Gemini API Key สำหรับระบบสแกนสลิป
 
-### 2. รัน Backend API
-```bash
-npm run dev:backend
-# API จะเปิดทำงานที่: http://localhost:5000
-```
+3. **เตรียม Database & ข้อมูลทดสอบ:**
+   ```bash
+   bun run db:reset
+   ```
+   จะได้บัญชีทดสอบ:
+   - **Email:** `demo@personalorganizer.local`
+   - **Password:** `demo1234`
 
-### 3. รัน Frontend Web App
-```bash
-npm run dev:frontend
-# เว็บแอปพลิเคชันจะเปิดที่: http://localhost:5173
-```
+4. **รัน Dev Server:**
+   ```bash
+   bun run dev
+   ```
+   เปิดใช้งานได้ที่ `http://localhost:3000`
+
+5. **รัน Test / Typecheck / Build:**
+   ```bash
+   bun test
+   bun run typecheck
+   bun run build
+   ```
