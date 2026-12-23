@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 
 export interface StripeWebhookUserUpdateWhere {
   id?: string;
+  isPro?: boolean;
   stripeCustomerId?: string;
   stripeSubscriptionId?: string | null;
 }
@@ -78,6 +79,8 @@ export async function processStripeWebhookEvent(
           customerId
             ? { stripeCustomerId: customerId, stripeSubscriptionId: null }
             : null,
+          userId ? { id: userId, isPro: false } : null,
+          customerId ? { stripeCustomerId: customerId, isPro: false } : null,
         ],
         data
       );
@@ -114,6 +117,12 @@ export async function processStripeWebhookEvent(
           customerId
             ? { stripeCustomerId: customerId, stripeSubscriptionId: null }
             : null,
+          ...(isPro
+            ? [
+                userId ? { id: userId, isPro: false } : null,
+                customerId ? { stripeCustomerId: customerId, isPro: false } : null,
+              ]
+            : []),
         ],
         data
       );

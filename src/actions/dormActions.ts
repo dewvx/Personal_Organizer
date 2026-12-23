@@ -689,20 +689,25 @@ export async function deleteDormBill(billId: string): Promise<ActionResult> {
     const outcome = await prisma.$transaction(async (tx) => {
       const bill = await tx.dormBill.findFirst({
         where: { id: parsedId.data, userId },
-        select: {
-          id: true,
-          shares: {
-            where: { isSettled: true },
-            select: { id: true },
-          },
-        },
+        select: { id: true },
       });
 
       if (!bill) {
         return 'not_found';
       }
-      if (bill.shares.length > 0) {
-        return 'has_settled_shares';
+
+      // Delete unsettled shares before counting settled ones so concurrent settlement
+      // under READ COMMITTED blocks on row locks rather than racing with bill deletion.
+      await tx.dormBillShare.deleteMany({
+        where: { billId: parsedId.data, isSettled: false },
+      });
+
+      const settledCount = await tx.dormBillShare.count({
+        where: { billId: parsedId.data, isSettled: true },
+      });
+
+      if (settledCount > 0) {
+        throw new Error('HAS_SETTLED_SHARES');
       }
 
       const result = await tx.dormBill.deleteMany({
@@ -715,16 +720,16 @@ export async function deleteDormBill(billId: string): Promise<ActionResult> {
     if (outcome === 'not_found') {
       return { ok: false, error: 'ไม่พบบิลที่ต้องการลบ' };
     }
-    if (outcome === 'has_settled_shares') {
+
+    revalidateDormPaths();
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof Error && err.message === 'HAS_SETTLED_SHARES') {
       return {
         ok: false,
         error: 'ไม่สามารถลบบิลที่มีรายการเคลียร์ยอดแล้วได้ กรุณายกเลิกการเคลียร์ยอดก่อนลบบิล',
       };
     }
-
-    revalidateDormPaths();
-    return { ok: true };
-  } catch (err) {
     console.error('[deleteDormBill Error]:', err);
     return { ok: false, error: 'ไม่สามารถลบบิลได้ กรุณาลองใหม่' };
   }

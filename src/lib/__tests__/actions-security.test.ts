@@ -108,6 +108,24 @@ const mockTx = {
       );
       return found ? { id: found.id } : null;
     },
+    async deleteMany(args: { where: { billId: string; isSettled: boolean } }) {
+      const before = state.dormShares.length;
+      state.dormShares = state.dormShares.filter(
+        (sh) =>
+          !(
+            sh.billId === args.where.billId &&
+            sh.isSettled === args.where.isSettled
+          )
+      );
+      return { count: before - state.dormShares.length };
+    },
+    async count(args: { where: { billId: string; isSettled: boolean } }) {
+      return state.dormShares.filter(
+        (sh) =>
+          sh.billId === args.where.billId &&
+          sh.isSettled === args.where.isSettled
+      ).length;
+    },
     async updateMany(args: {
       where: { id: string; userId: string; isArchived?: boolean };
       data: { balance?: { increment?: number; decrement?: number }; isArchived?: boolean };
@@ -245,6 +263,24 @@ const mockTx = {
         bill: { title: bill.title, paidByMe: bill.paidByMe },
         friend: { name: share.friendName },
       };
+    },
+    async deleteMany(args: { where: { billId: string; isSettled: boolean } }) {
+      const before = state.dormShares.length;
+      state.dormShares = state.dormShares.filter(
+        (sh) =>
+          !(
+            sh.billId === args.where.billId &&
+            sh.isSettled === args.where.isSettled
+          )
+      );
+      return { count: before - state.dormShares.length };
+    },
+    async count(args: { where: { billId: string; isSettled: boolean } }) {
+      return state.dormShares.filter(
+        (sh) =>
+          sh.billId === args.where.billId &&
+          sh.isSettled === args.where.isSettled
+      ).length;
     },
     async updateMany(args: {
       where: { id: string; isSettled: boolean; bill: { userId: string } };
@@ -446,12 +482,26 @@ describe('server action security & atomicity orchestration', () => {
   });
 
   describe('deleteDormBill', () => {
-    it('blocks deletion when a settled share exists', async () => {
+    it('blocks deletion when a settled share exists and rolls back unsettled deletes', async () => {
+      state.dormShares.push({
+        id: 'share_settled_open_sibling',
+        billId: 'bill_settled',
+        friendId: 'f_2',
+        friendName: 'เพื่อนอีกคน',
+        amount: 75,
+        isSettled: false,
+        settledAt: null,
+        settledWalletId: null,
+      });
+
       const result = await deleteDormBill('bill_settled');
 
       expect(result.ok).toBe(false);
       expect(state.dormBills.some((b) => b.id === 'bill_settled')).toBe(true);
       expect(state.dormShares.some((s) => s.id === 'share_settled')).toBe(true);
+      expect(
+        state.dormShares.some((s) => s.id === 'share_settled_open_sibling')
+      ).toBe(true);
     });
 
     it('succeeds when no shares are settled', async () => {

@@ -19,6 +19,9 @@ function matchesWhere(row: MockUserRow, where: StripeWebhookUserUpdateWhere): bo
   if (where.id !== undefined && row.id !== where.id) {
     return false;
   }
+  if (where.isPro !== undefined && row.isPro !== where.isPro) {
+    return false;
+  }
   if (
     where.stripeCustomerId !== undefined &&
     row.stripeCustomerId !== where.stripeCustomerId
@@ -434,5 +437,63 @@ describe('processStripeWebhookEvent', () => {
     expect(replayResult).toEqual({ handled: true, action: 'checkout_completed' });
     expect(users[0]?.stripeSubscriptionId).toBe('sub_new');
     expect(users[0]?.isPro).toBe(true);
+  });
+
+  it('allows resubscribing via checkout and active subscription.updated after prior subscription became inactive', async () => {
+    const periodEnd = 1800000000;
+    const { db, users } = createStatefulMockDb([
+      {
+        id: 'user_resub',
+        isPro: false,
+        stripeCustomerId: 'cus_resub',
+        stripeSubscriptionId: 'sub_old_canceled',
+        stripePriceId: 'price_old',
+        stripeCurrentPeriodEnd: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    ]);
+
+    const newCheckout = {
+      id: 'evt_checkout_resub',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_resub',
+          customer: 'cus_resub',
+          subscription: 'sub_new_active',
+          metadata: { userId: 'user_resub' },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    await processStripeWebhookEvent(newCheckout, db);
+    expect(users[0]?.isPro).toBe(true);
+    expect(users[0]?.stripeSubscriptionId).toBe('sub_new_active');
+
+    users[0]!.isPro = false;
+    const activeSubEvent = {
+      id: 'evt_sub_resub',
+      type: 'customer.subscription.updated',
+      data: {
+        object: {
+          id: 'sub_new_active_2',
+          customer: 'cus_resub',
+          status: 'active',
+          metadata: { userId: 'user_resub' },
+          items: {
+            data: [
+              {
+                price: { id: 'price_new' },
+                current_period_end: periodEnd,
+              },
+            ],
+          },
+        },
+      },
+    } as unknown as Stripe.Event;
+
+    await processStripeWebhookEvent(activeSubEvent, db);
+    expect(users[0]?.isPro).toBe(true);
+    expect(users[0]?.stripeSubscriptionId).toBe('sub_new_active_2');
+    expect(users[0]?.stripePriceId).toBe('price_new');
   });
 });
