@@ -25,7 +25,11 @@ const chatMessageSchema = z
 const assistantRequestSchema = z.object({
   messages: z
     .array(chatMessageSchema)
-    .min(1, 'กรุณาส่งข้อความอย่างน้อย 1 รายการ'),
+    .min(1, 'กรุณาส่งข้อความอย่างน้อย 1 รายการ')
+    .refine(
+      (msgs) => msgs.some((msg) => msg.role === 'user'),
+      'กรุณาส่งข้อความจากผู้ใช้อย่างน้อย 1 รายการ'
+    ),
 });
 
 const yearMonthRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -360,6 +364,7 @@ export async function POST(req: Request) {
 
             revalidatePath('/dashboard');
             revalidatePath('/finance');
+            revalidatePath('/dorm');
 
             return {
               ok: true,
@@ -426,17 +431,14 @@ export async function POST(req: Request) {
     return result.toDataStreamResponse({
       getErrorMessage: (err) => {
         console.error('[AI Assistant Stream Error]:', err);
-        return err instanceof Error
-          ? err.message
-          : 'เกิดข้อผิดพลาดในการประมวลผลผู้ช่วย AI';
+        return 'เกิดข้อผิดพลาดในการประมวลผลผู้ช่วย AI';
       },
     });
   } catch (err) {
     console.error('[AI Assistant Route Error]:', err);
-    const message =
-      err instanceof Error
-        ? err.message
-        : 'ไม่สามารถเชื่อมต่อผู้ช่วย AI ได้ กรุณาลองใหม่อีกครั้ง';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: 'ไม่สามารถเชื่อมต่อผู้ช่วย AI ได้ กรุณาลองใหม่อีกครั้ง' },
+      { status: 500 }
+    );
   }
 }

@@ -46,6 +46,9 @@ export function calculateSplitAmounts(totalAmount: number, participantCount: num
   }
 
   const totalSatang = Math.round(totalAmount * 100);
+  if (totalSatang <= 0) {
+    throw new Error('Total amount must be at least 0.01');
+  }
   const base = Math.floor(totalSatang / participantCount);
   const remainder = totalSatang % participantCount;
 

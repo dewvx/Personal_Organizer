@@ -118,48 +118,48 @@ export default async function AppLayout({
       </aside>
 
       {/* Mobile Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <Sparkles className="h-4 w-4" />
           </div>
           <span className="text-sm font-bold text-slate-900">Personal Organizer</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Link
             href="/dashboard"
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             ภาพรวม
           </Link>
           <Link
             href="/finance"
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             การเงิน
           </Link>
           <Link
             href="/entries"
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             รายการ
           </Link>
           <Link
             href="/dorm"
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             หอพัก
           </Link>
           <Link
             href="/billing"
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             แพ็กเกจ ({isPro ? 'Pro' : 'Free'})
           </Link>
           <Link
             href="/scan"
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+            className="whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
           >
             สแกนสลิป AI
           </Link>

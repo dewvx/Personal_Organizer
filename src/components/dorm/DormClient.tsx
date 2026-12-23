@@ -163,16 +163,26 @@ export function DormClient({
   const effectivePayerFriendId = friends.some((f) => f.id === payerFriendId)
     ? payerFriendId
     : (friends[0]?.id ?? '');
+  const effectiveSelectedFriendIds = useMemo(() => {
+    const activeFriendIds = new Set(friends.map((f) => f.id));
+    return selectedFriendIds.filter((id) => activeFriendIds.has(id));
+  }, [friends, selectedFriendIds]);
 
   const equalSplitPreview = useMemo(() => {
     const parsedTotal = Number(billTotal);
-    if (!Number.isFinite(parsedTotal) || parsedTotal <= 0 || splitType !== 'equal') {
+    if (
+      !Number.isFinite(parsedTotal) ||
+      Math.round(parsedTotal * 100) <= 0 ||
+      splitType !== 'equal'
+    ) {
       return null;
     }
 
     if (paidByMe) {
-      if (selectedFriendIds.length === 0) return null;
-      const count = includeMe ? selectedFriendIds.length + 1 : selectedFriendIds.length;
+      if (effectiveSelectedFriendIds.length === 0) return null;
+      const count = includeMe
+        ? effectiveSelectedFriendIds.length + 1
+        : effectiveSelectedFriendIds.length;
       const amounts = calculateSplitAmounts(parsedTotal, count);
       return {
         participantCount: count,
@@ -181,14 +191,14 @@ export function DormClient({
     }
 
     if (!effectivePayerFriendId) return null;
-    const distinctFriends = new Set([effectivePayerFriendId, ...selectedFriendIds]);
+    const distinctFriends = new Set([effectivePayerFriendId, ...effectiveSelectedFriendIds]);
     const count = Math.max(2, distinctFriends.size + 1);
     const amounts = calculateSplitAmounts(parsedTotal, count);
     return {
       participantCount: count,
       perPersonText: formatBaht(amounts[0]),
     };
-  }, [billTotal, splitType, paidByMe, selectedFriendIds, includeMe, effectivePayerFriendId]);
+  }, [billTotal, splitType, paidByMe, effectiveSelectedFriendIds, includeMe, effectivePayerFriendId]);
 
   function runAction(fn: () => Promise<void>) {
     setFeedback(null);
@@ -258,7 +268,7 @@ export function DormClient({
     runAction(async () => {
       const customShares =
         paidByMe && splitType === 'custom'
-          ? selectedFriendIds.map((friendId) => ({
+          ? effectiveSelectedFriendIds.map((friendId) => ({
               friendId,
               amount: Number(customAmounts[friendId] ?? 0),
             }))
@@ -276,7 +286,7 @@ export function DormClient({
         billDate,
         splitType,
         includeMe,
-        friendIds: selectedFriendIds,
+        friendIds: effectiveSelectedFriendIds,
         customShares,
         myShareAmount: parsedMyShare,
         note: billNote || null,
@@ -606,11 +616,18 @@ export function DormClient({
             </h2>
             <button
               type="button"
-              onClick={() => setShowBillForm((v) => !v)}
+              onClick={() => {
+                if (showBillForm) {
+                  resetBillForm();
+                  setShowBillForm(false);
+                } else {
+                  setShowBillForm(true);
+                }
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" />
-              <span>{showBillForm ? 'ปิดฟอร์มหารบิล' : '+ หารบิลใหม่'}</span>
+              <span>{showBillForm ? 'ปิดฟอร์มหารบิล' : 'หารบิลใหม่'}</span>
             </button>
           </div>
 
@@ -900,7 +917,10 @@ export function DormClient({
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setShowBillForm(false)}
+                      onClick={() => {
+                        resetBillForm();
+                        setShowBillForm(false);
+                      }}
                       className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
                     >
                       ยกเลิก

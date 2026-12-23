@@ -84,7 +84,15 @@ export function validateTransactionPayload(
     };
   }
 
-  return { ok: true, data: parsed.data };
+  const satang = Math.round(parsed.data.amount * 100);
+  if (satang <= 0) {
+    return {
+      ok: false,
+      error: 'ยอดเงินต้องมากกว่า 0',
+    };
+  }
+
+  return { ok: true, data: { ...parsed.data, amount: satang / 100 } };
 }
 
 function negateWithoutNegativeZero(delta: number): number {

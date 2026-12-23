@@ -91,15 +91,20 @@ export default async function FinancePage() {
       }),
     ]);
 
-  const spentByCategory: Record<string, number> = {};
-  let totalMonthlyExpense = 0;
+  const spentSatangByCategory: Record<string, number> = {};
+  let totalMonthlyExpenseSatang = 0;
   for (const row of monthExpenses) {
-    const amt = Number(row.amount);
-    totalMonthlyExpense += amt;
+    const satang = Math.round(Number(row.amount) * 100);
+    totalMonthlyExpenseSatang += satang;
     if (row.categoryId) {
-      spentByCategory[row.categoryId] =
-        (spentByCategory[row.categoryId] ?? 0) + amt;
+      spentSatangByCategory[row.categoryId] =
+        (spentSatangByCategory[row.categoryId] ?? 0) + satang;
     }
+  }
+  const totalMonthlyExpense = totalMonthlyExpenseSatang / 100;
+  const spentByCategory: Record<string, number> = {};
+  for (const [categoryId, satang] of Object.entries(spentSatangByCategory)) {
+    spentByCategory[categoryId] = satang / 100;
   }
 
   const serializedWallets: FinanceWallet[] = wallets.map((w) => ({

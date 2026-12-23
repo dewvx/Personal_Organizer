@@ -336,6 +336,12 @@ export async function createDormBill(
         const splitAmounts = includeMe
           ? calculateSplitAmounts(normalizedTotal, uniqueFriendIds.length + 1).slice(1)
           : calculateSplitAmounts(normalizedTotal, uniqueFriendIds.length);
+        if (splitAmounts.some((amt) => amt <= 0)) {
+          return {
+            ok: false,
+            error: 'ยอดเงินน้อยเกินไปสำหรับการหารจำนวนคนนี้ (ต้องได้อย่างน้อยคนละ ฿0.01)',
+          };
+        }
 
         shareRows = uniqueFriendIds.map((friendId, idx) => ({
           friendId,
@@ -403,7 +409,14 @@ export async function createDormBill(
         }
 
         const participantCount = Math.max(2, uniqueFriends.length + 1);
-        const myShareAmount = calculateSplitAmounts(normalizedTotal, participantCount)[0];
+        const splitAmounts = calculateSplitAmounts(normalizedTotal, participantCount);
+        if (splitAmounts.some((amt) => amt <= 0)) {
+          return {
+            ok: false,
+            error: 'ยอดเงินน้อยเกินไปสำหรับการหารจำนวนคนนี้ (ต้องได้อย่างน้อยคนละ ฿0.01)',
+          };
+        }
+        const myShareAmount = splitAmounts[0];
         shareRows = [{ friendId: payerFriendId, amount: myShareAmount }];
       } else {
         if (data.myShareAmount == null) {

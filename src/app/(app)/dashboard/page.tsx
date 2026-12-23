@@ -52,6 +52,7 @@ export default async function DashboardPage() {
         include: {
           category: { select: { name: true, color: true } },
           wallet: { select: { name: true } },
+          toWallet: { select: { name: true } },
         },
       }),
     ]);
@@ -128,14 +129,16 @@ export default async function DashboardPage() {
     dormCardsData = { dailyBudget, debtSummary };
   }
 
-  let monthlyIncome = 0;
-  let monthlyExpense = 0;
+  let monthlyIncomeSatang = 0;
+  let monthlyExpenseSatang = 0;
   for (const tx of monthTransactions) {
-    const amt = Number(tx.amount);
-    if (tx.type === 'income') monthlyIncome += amt;
-    if (tx.type === 'expense') monthlyExpense += amt;
+    const satang = Math.round(Number(tx.amount) * 100);
+    if (tx.type === 'income') monthlyIncomeSatang += satang;
+    if (tx.type === 'expense') monthlyExpenseSatang += satang;
   }
-  const monthlyNet = monthlyIncome - monthlyExpense;
+  const monthlyIncome = monthlyIncomeSatang / 100;
+  const monthlyExpense = monthlyExpenseSatang / 100;
+  const monthlyNet = (monthlyIncomeSatang - monthlyExpenseSatang) / 100;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -341,6 +344,18 @@ export default async function DashboardPage() {
             {recentTransactions.map((tx) => {
               const amount = Number(tx.amount);
               const isExpense = tx.type === 'expense';
+              const isTransfer = tx.type === 'transfer';
+              const title =
+                tx.merchant ||
+                tx.note ||
+                (isTransfer ? 'โอนเงินระหว่างกระเป๋า' : 'รายการไม่ระบุชื่อ');
+              const amountPrefix = isExpense ? '-' : isTransfer ? '' : '+';
+              const amountColor = isExpense
+                ? 'text-rose-600'
+                : isTransfer
+                  ? 'text-indigo-600'
+                  : 'text-emerald-600';
+
               return (
                 <div
                   key={tx.id}
@@ -349,11 +364,21 @@ export default async function DashboardPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-semibold text-slate-900">
-                        {tx.merchant || tx.note || 'รายการไม่ระบุชื่อ'}
+                        {title}
                       </p>
                       {tx.source === 'ai_slip' && (
                         <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
                           AI Slip
+                        </span>
+                      )}
+                      {tx.source === 'dorm_settle' && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                          หอพัก
+                        </span>
+                      )}
+                      {isTransfer && (
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                          โอนเงิน
                         </span>
                       )}
                       {tx.category && (
@@ -367,16 +392,13 @@ export default async function DashboardPage() {
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {tx.transactionDate.toISOString().slice(0, 10)} • {tx.wallet.name}
+                      {isTransfer ? ` → ${tx.toWallet?.name ?? 'กระเป๋าปลายทาง'}` : ''}
                       {tx.referenceCode ? ` • Ref: ${tx.referenceCode}` : ''}
                     </p>
                   </div>
 
-                  <p
-                    className={`shrink-0 text-sm font-bold ${
-                      isExpense ? 'text-rose-600' : 'text-emerald-600'
-                    }`}
-                  >
-                    {isExpense ? '-' : '+'}
+                  <p className={`shrink-0 text-sm font-bold ${amountColor}`}>
+                    {amountPrefix}
                     {formatBaht(amount)}
                   </p>
                 </div>

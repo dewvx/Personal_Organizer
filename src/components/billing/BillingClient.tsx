@@ -32,6 +32,7 @@ function formatThaiDate(iso: string): string {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    timeZone: 'Asia/Bangkok',
   }).format(date);
 }
 

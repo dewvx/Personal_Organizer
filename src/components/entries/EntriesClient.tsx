@@ -657,7 +657,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
             const hasSubItems = entry.items.length > 0;
             const summary = summarizeEntryItems(entry.items);
             const displayAmount = hasSubItems
-              ? summary.totalAmount
+              ? (entry.amount ?? summary.totalAmount)
               : entry.amount;
             const priorityMeta = PRIORITY_META[entry.priority];
             const isEntryBusy = busyKey === `entry:${entry.id}`;

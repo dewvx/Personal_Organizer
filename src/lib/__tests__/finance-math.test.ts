@@ -37,6 +37,7 @@ describe('finance-math', () => {
 
     it('throws for invalid totalAmount or participantCount', () => {
       expect(() => calculateSplitAmounts(0, 3)).toThrow();
+      expect(() => calculateSplitAmounts(0.004, 2)).toThrow();
       expect(() => calculateSplitAmounts(-50, 2)).toThrow();
       expect(() => calculateSplitAmounts(Number.NaN, 2)).toThrow();
       expect(() => calculateSplitAmounts(100, 0)).toThrow();

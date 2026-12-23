@@ -42,8 +42,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: portalSession.url });
   } catch (err) {
     console.error('[Stripe Portal Error]:', err);
-    const message =
-      err instanceof Error ? err.message : 'ไม่สามารถเปิดหน้าจัดการสมาชิก Stripe ได้';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: 'ไม่สามารถเปิดหน้าจัดการสมาชิก Stripe ได้' },
+      { status: 500 }
+    );
   }
 }

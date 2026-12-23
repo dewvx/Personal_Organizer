@@ -95,6 +95,27 @@ describe('finance-validation', () => {
       }
     });
 
+    it('rejects sub-satang amounts and normalizes amounts to satang precision', () => {
+      const subSatang = validateTransactionPayload({
+        type: 'expense',
+        amount: 0.004,
+        walletId: 'wallet_1',
+        transactionDate: '2026-12-16',
+      });
+      expect(subSatang.ok).toBe(false);
+
+      const normalized = validateTransactionPayload({
+        type: 'expense',
+        amount: 10.004,
+        walletId: 'wallet_1',
+        transactionDate: '2026-12-16',
+      });
+      expect(normalized.ok).toBe(true);
+      if (normalized.ok) {
+        expect(normalized.data.amount).toBe(10);
+      }
+    });
+
     it('rejects invalid transactionDate formats and impossible calendar dates', () => {
       const badDates = [
         'not-a-date',
