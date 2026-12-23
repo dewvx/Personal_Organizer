@@ -48,9 +48,25 @@ function parseChatErrorMessage(error: Error): string {
   return raw;
 }
 
-export function AiAssistantDrawer() {
+interface AiAssistantDrawerProps {
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function AiAssistantDrawer({
+  isOpen: controlledOpen,
+  onOpenChange,
+}: AiAssistantDrawerProps = {}) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen ?? internalOpen;
+  const setIsOpen = (next: boolean) => {
+    if (onOpenChange) {
+      onOpenChange(next);
+    } else {
+      setInternalOpen(next);
+    }
+  };
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -121,12 +137,12 @@ export function AiAssistantDrawer() {
 
   return (
     <>
-      {/* Floating Trigger Button */}
+      {/* Floating Trigger Button (Desktop only — mobile uses top bar sparkle icon) */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="เปิดผู้ช่วย AI Assistant"
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        className="hero-gradient fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[#7B6EF6] focus:ring-offset-2 md:inline-flex"
       >
         <Sparkles className="h-4 w-4" />
         <span>AI Assistant</span>
@@ -135,48 +151,51 @@ export function AiAssistantDrawer() {
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[1px] transition-opacity"
+          className="fixed inset-0 z-40 bg-[#1D213A]/35 backdrop-blur-[2px] transition-opacity"
           onClick={() => setIsOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Slide-over Drawer */}
+      {/* Bottom Sheet (mobile) / Slide-over Drawer (desktop) */}
       <aside
         role="dialog"
         aria-modal={isOpen}
         aria-hidden={!isOpen}
         inert={!isOpen}
         aria-label="ผู้ช่วยการเงิน AI Assistant"
-        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-all duration-200 ease-out ${
+        className={`fixed inset-x-0 bottom-0 z-50 flex h-[86dvh] flex-col rounded-t-[32px] border-t border-white bg-[#F6F7FF]/95 shadow-2xl backdrop-blur-2xl transition-all duration-250 ease-out md:inset-y-0 md:left-auto md:right-0 md:h-full md:w-full md:max-w-md md:rounded-none md:rounded-l-[28px] md:border-l md:border-t-0 ${
           isOpen
-            ? 'visible translate-x-0'
-            : 'pointer-events-none invisible translate-x-full'
+            ? 'visible translate-y-0 md:translate-x-0'
+            : 'pointer-events-none invisible translate-y-full md:translate-y-0 md:translate-x-full'
         }`}
       >
+        {/* Mobile Drag Handle */}
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DDF4] md:hidden" />
+
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-white/90 px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="hero-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl shadow-md">
               <Sparkles className="h-4 w-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-[#1D213A]">
                 ผู้ช่วยการเงิน AI
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="truncate text-[11px] text-[#7D84A3]">
                 Gemini 2.5 Flash • เชื่อมต่อข้อมูลจริงของคุณ
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {messages.length > 0 && (
               <button
                 type="button"
                 onClick={handleResetChat}
                 title="เริ่มบทสนทนาใหม่"
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#6B7294] shadow-sm transition hover:bg-white hover:text-[#1D213A]"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -185,7 +204,7 @@ export function AiAssistantDrawer() {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="ปิดหน้าต่างผู้ช่วย AI"
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#6B7294] shadow-sm transition hover:bg-white hover:text-[#1D213A]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -195,39 +214,34 @@ export function AiAssistantDrawer() {
         {/* Messages Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {messages.length === 0 ? (
-            <div className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div className="space-y-1 text-sm">
-                  <p className="font-semibold text-slate-900">
-                    สวัสดีครับ! ให้ช่วยจัดการเรื่องเงินอะไรดี?
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-500">
-                    สามารถถามสรุปรายรับ-รายจ่ายเดือนนี้ สั่งบันทึกรายจ่ายด้วยภาษาธรรมชาติ
-                    หรือเช็กยอดค้างชำระหอพักได้ทันที
-                  </p>
+            <div className="flex min-h-full flex-col items-center justify-center px-2 py-6 text-center">
+              <div className="relative flex h-24 w-24 items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#8B93FF]/35 via-[#C4A6FF]/30 to-[#FFD2C2]/35 blur-xl" />
+                <div className="hero-gradient relative flex h-16 w-16 items-center justify-center rounded-[24px]">
+                  <Sparkles className="h-8 w-8" />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                  ลองกดคำสั่งตัวอย่าง
-                </p>
-                <div className="flex flex-col gap-2">
-                  {QUICK_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleQuickPrompt(prompt)}
-                      className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 text-left text-xs font-medium text-indigo-700 transition hover:border-indigo-200 hover:bg-indigo-100/70 disabled:opacity-50"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
+              <h3 className="mt-5 text-lg font-semibold tracking-tight text-[#1D213A]">
+                ให้ช่วยจัดการเรื่องเงินอะไรดี?
+              </h3>
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#7D84A3]">
+                ถามสรุปรายรับ-รายจ่ายเดือนนี้ สั่งบันทึกรายจ่ายด้วยภาษาธรรมชาติ
+                หรือเช็กยอดค้างชำระหอพักได้ทันที
+              </p>
+
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleQuickPrompt(prompt)}
+                    className="rounded-full border border-[#E6E8FA] bg-white px-4 py-2 text-xs font-medium text-[#555CE6] shadow-[0_4px_14px_rgba(99,107,255,0.08)] transition hover:border-[#C5CAFF] hover:bg-[#F3F4FF] active:scale-95 disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
+                ))}
               </div>
             </div>
           ) : (
@@ -257,12 +271,12 @@ export function AiAssistantDrawer() {
                         return (
                           <div
                             key={inv.toolCallId}
-                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
                               isToolError
                                 ? 'border-rose-200 bg-rose-50 text-rose-700'
                                 : isDone
                                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                  : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                                  : 'border-[#DCE0FF] bg-[#EEF0FF] text-[#5B63F6]'
                             }`}
                           >
                             {!isDone ? (
@@ -282,10 +296,10 @@ export function AiAssistantDrawer() {
 
                   {message.content && (
                     <div
-                      className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                      className={`max-w-[88%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${
                         isUser
-                          ? 'rounded-br-sm bg-indigo-600 text-white'
-                          : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'
+                          ? 'hero-gradient rounded-[22px] rounded-br-md shadow-md'
+                          : 'glass-row rounded-[22px] rounded-bl-md text-[#1D213A]'
                       }`}
                     >
                       {message.content}
@@ -299,8 +313,8 @@ export function AiAssistantDrawer() {
           {isBusy &&
             (messages[messages.length - 1]?.role === 'user' ||
               !messages[messages.length - 1]?.content) && (
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+              <div className="flex items-center gap-2 text-xs text-[#7D84A3]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#656CF6]" />
                 <span>กำลังประมวลผล...</span>
               </div>
             )}
@@ -308,7 +322,7 @@ export function AiAssistantDrawer() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
+              className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="leading-relaxed">{parseChatErrorMessage(error)}</p>
@@ -320,14 +334,14 @@ export function AiAssistantDrawer() {
 
         {/* Quick Prompts Strip (when conversation has started) */}
         {messages.length > 0 && (
-          <div className="flex gap-1.5 overflow-x-auto border-t border-slate-200 bg-white/80 px-4 py-2">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-2 pt-1">
             {QUICK_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 disabled={isBusy}
                 onClick={() => handleQuickPrompt(prompt)}
-                className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
+                className="shrink-0 rounded-full border border-[#E6E8FA] bg-white px-3 py-1.5 text-[11px] font-medium text-[#5B63F6] shadow-sm transition hover:border-[#C5CAFF] hover:bg-[#F3F4FF] disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -336,40 +350,42 @@ export function AiAssistantDrawer() {
         )}
 
         {/* Input Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3"
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={handleInputChange}
-            placeholder="พิมพ์คำถามหรือสั่งบันทึกรายจ่าย..."
-            disabled={isBusy}
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60"
-          />
+        <div className="min-w-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 rounded-[24px] border border-[#E5E8FA] bg-white p-1.5 pl-4 shadow-[0_6px_22px_rgba(99,107,255,0.10)]"
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={handleInputChange}
+              placeholder="พิมพ์คำถามหรือสั่งบันทึกรายจ่าย..."
+              disabled={isBusy}
+              className="min-w-0 flex-1 bg-transparent py-2 text-base text-[#1D213A] placeholder:text-[#949AB8] focus:outline-none disabled:opacity-60 sm:text-sm"
+            />
 
-          {isBusy ? (
-            <button
-              type="button"
-              onClick={stop}
-              aria-label="หยุดการตอบกลับ"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white transition hover:bg-rose-700"
-            >
-              <Square className="h-4 w-4 fill-current" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label="ส่งข้อความ"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          )}
-        </form>
+            {isBusy ? (
+              <button
+                type="button"
+                onClick={stop}
+                aria-label="หยุดการตอบกลับ"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white shadow-sm transition hover:bg-rose-600"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                aria-label="ส่งข้อความ"
+                className="hero-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            )}
+          </form>
+        </div>
       </aside>
     </>
   );

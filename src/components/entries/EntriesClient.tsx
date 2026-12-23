@@ -296,15 +296,17 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-            <ListTodo className="h-6 w-6 text-indigo-600" />
-            <span>รายการ &amp; เช็กลิสต์</span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#1D213A] sm:text-2xl">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EEF0FF] text-[#5B63F6]">
+              <ListTodo className="h-5 w-5" />
+            </span>
+            <span className="truncate">รายการ &amp; เช็กลิสต์</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs text-[#7D84A3] sm:text-sm">
             จัดการรายการสิ่งที่ต้องทำ รายการซื้อของพร้อมยอดเงินย่อย และรายการที่บันทึกจากสแกนบิล AI
           </p>
         </div>
@@ -312,7 +314,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
         <button
           type="button"
           onClick={() => setIsFormOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          className="btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium"
         >
           {isFormOpen ? (
             <>
@@ -332,25 +334,25 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium ${
             feedback.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-700'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              ? 'border-rose-200 bg-rose-50/95 text-rose-700'
+              : 'border-emerald-200 bg-emerald-50/95 text-emerald-700'
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {feedback.type === 'error' ? (
               <AlertCircle className="h-4 w-4 shrink-0" />
             ) : (
               <CheckCircle2 className="h-4 w-4 shrink-0" />
             )}
-            <span>{feedback.message}</span>
+            <span className="min-w-0">{feedback.message}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="ปิดการแจ้งเตือน"
-            className="rounded-lg p-1 hover:bg-black/5"
+            className="shrink-0 rounded-full p-1.5 hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>
@@ -361,22 +363,22 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
       {isFormOpen && (
         <form
           onSubmit={handleCreateEntry}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="glass-card space-y-4 p-5"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[#1D213A]">
               สร้างรายการ / เช็กลิสต์ใหม่
             </h2>
             {subItems.length > 0 && (
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-xs font-semibold tabular-nums text-[#5B63F6]">
                 รวมยอดรายการย่อย: {formatBaht(draftSummary.totalAmount)}
               </span>
             )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0 sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 ชื่อรายการ <span className="text-rose-500">*</span>
               </label>
               <input
@@ -386,13 +388,13 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                 placeholder="เช่น ซื้อของเข้าหอ, จ่ายค่าน้ำค่าไฟ, เตรียมเอกสาร..."
                 maxLength={255}
                 disabled={isPending}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white"
+                className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                 required
               />
             </div>
 
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0 sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 รายละเอียดเพิ่มเติม (ไม่บังคับ)
               </label>
               <input
@@ -406,15 +408,15 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 ความสำคัญ
               </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as EntryPriority)}
                 disabled={isPending}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white"
+                className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
               >
                 <option value="low">ต่ำ</option>
                 <option value="medium">ปกติ</option>
@@ -423,15 +425,15 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 หมวดหมู่
               </label>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 disabled={isPending}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white"
+                className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
               >
                 <option value="">ไม่ระบุหมวดหมู่</option>
                 {categories.map((cat) => (
@@ -442,8 +444,8 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 วันครบกำหนด
               </label>
               <input
@@ -455,8 +457,8 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-[#596080]">
                 ยอดเงินโดยตรง (บาท)
               </label>
               <input
@@ -475,7 +477,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                     : '0.00 (ไม่บังคับ)'
                 }
                 disabled={isPending || subItems.length > 0}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                className="soft-input w-full px-3.5 py-2.5 text-base disabled:cursor-not-allowed disabled:bg-[#EEF0FF]/70 disabled:text-[#7D84A3] sm:text-sm"
               />
               {subItems.length > 0 && (
                 <p className="mt-1 text-[11px] text-slate-500">
@@ -486,16 +488,16 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
           </div>
 
           {/* Dynamic Sub-items Builder */}
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">
+          <div className="space-y-3 rounded-2xl border border-[#E6E9FA] bg-[#F7F8FF] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#596080]">
                 รายการย่อย (Sub-items) — {subItems.length} รายการ
               </span>
               <button
                 type="button"
                 onClick={addSubItemRow}
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#DCE0FF] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5B63F6] shadow-sm transition hover:bg-[#EEF0FF]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>เพิ่มรายการย่อย</span>
@@ -503,7 +505,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
             </div>
 
             {subItems.length === 0 ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#7D84A3]">
                 ยังไม่มีรายการย่อย สามารถกด &ldquo;+ เพิ่มรายการย่อย&rdquo; เพื่อแตกเป็นเช็กลิสต์และรวมยอดเงินอัตโนมัติ
               </p>
             ) : (
@@ -522,7 +524,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                       placeholder={`รายการย่อยที่ ${idx + 1}`}
                       maxLength={255}
                       disabled={isPending}
-                      className="col-span-12 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500 sm:col-span-6"
+                      className="soft-input col-span-12 min-w-0 bg-white px-3 py-2 text-base sm:col-span-6 sm:text-xs"
                     />
                     <input
                       type="number"
@@ -535,7 +537,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                       placeholder="จำนวน"
                       aria-label="จำนวนชิ้น"
                       disabled={isPending}
-                      className="col-span-5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500 sm:col-span-2"
+                      className="soft-input col-span-5 min-w-0 bg-white px-2.5 py-2 text-base sm:col-span-2 sm:text-xs"
                     />
                     <input
                       type="number"
@@ -548,14 +550,14 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                       placeholder="ยอดเงิน (฿)"
                       aria-label="ยอดเงินรายการย่อย"
                       disabled={isPending}
-                      className="col-span-5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500 sm:col-span-3"
+                      className="soft-input col-span-5 min-w-0 bg-white px-2.5 py-2 text-base sm:col-span-3 sm:text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => removeSubItemRow(row.key)}
                       disabled={isPending}
                       aria-label="ลบรายการย่อย"
-                      className="col-span-2 flex items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 sm:col-span-1"
+                      className="col-span-2 flex min-h-[40px] items-center justify-center rounded-xl text-[#949AB8] transition hover:bg-rose-50 hover:text-rose-500 sm:col-span-1"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -565,7 +567,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="flex items-center justify-end gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => {
@@ -573,14 +575,14 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                 setIsFormOpen(false);
               }}
               disabled={isPending}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="min-h-[44px] rounded-2xl border border-[#E3E6F8] bg-white px-4 py-2 text-sm font-semibold text-[#596080] hover:bg-[#F4F5FF]"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+              className="btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2 text-sm font-semibold"
             >
               {busyKey === 'create' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -594,7 +596,7 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
         {(
           [
             { key: 'all', label: 'ทั้งหมด', count: entries.length },
@@ -616,18 +618,18 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition active:scale-95 sm:text-sm ${
                 active
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'hero-gradient shadow-md'
+                  : 'glass-row text-[#596080] hover:bg-white'
               }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
+                className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${
                   active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-white/25 text-white'
+                    : 'bg-[#EEF0FF] text-[#5B63F6]'
                 }`}
               >
                 {tab.count}
@@ -639,21 +641,23 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
 
       {/* Checklist Cards */}
       {visibleEntries.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <ListTodo className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">
+        <div className="glass-card border-2 border-dashed border-[#D8DDF4] p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF0FF] text-[#656CF6]">
+            <ListTodo className="h-6 w-6" />
+          </div>
+          <p className="mt-3 text-sm font-medium text-[#1D213A]">
             {entries.length === 0
               ? 'ยังไม่มีรายการหรือเช็กลิสต์'
               : 'ไม่มีรายการในหมวดตัวกรองนี้'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#7D84A3]">
             {entries.length === 0
               ? 'กด "+ เพิ่มรายการใหม่" เพื่อเริ่มสร้างเช็กลิสต์ หรือสแกนบิลผ่าน AI พร้อมบันทึกรายการย่อย'
               : 'ลองสลับแท็บตัวกรองด้านบนเพื่อดูรายการอื่น'}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {visibleEntries.map((entry) => {
             const isCompleted = entry.status === 'completed';
             const isAiSlip = entry.tags.includes('ai-slip');
@@ -669,15 +673,15 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
             return (
               <article
                 key={entry.id}
-                className={`rounded-2xl border bg-white p-5 shadow-sm transition ${
+                className={`rounded-[22px] border p-4 shadow-[0_6px_20px_rgba(99,107,255,0.07)] transition sm:p-5 ${
                   isCompleted
-                    ? 'border-slate-200/80 bg-slate-50/60'
-                    : 'border-slate-200'
+                    ? 'border-white/70 bg-white/65'
+                    : 'border-white/95 bg-white/90'
                 }`}
               >
                 {/* Card Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-start gap-2">
                     <button
                       type="button"
                       onClick={() => handleToggleEntry(entry.id)}
@@ -687,44 +691,46 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                           ? 'ทำเครื่องหมายว่ารอดำเนินการ'
                           : 'ทำเครื่องหมายว่าเสร็จแล้ว'
                       }
-                      className="mt-0.5 shrink-0 text-slate-400 transition hover:text-indigo-600 disabled:opacity-50"
+                      className="-ml-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B4B9D6] transition hover:bg-[#EEF0FF] hover:text-[#5B63F6] disabled:opacity-50"
                     >
                       {isEntryBusy ? (
-                        <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                        <Loader2 className="h-6 w-6 animate-spin text-[#5B63F6]" />
                       ) : isCompleted ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#616BFF] to-[#946BFF] text-white shadow-sm">
+                          <CheckCircle2 className="h-4 w-4" />
+                        </span>
                       ) : (
-                        <Circle className="h-5 w-5" />
+                        <Circle className="h-6 w-6 stroke-[1.75]" />
                       )}
                     </button>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <h3
-                          className={`text-base font-bold ${
+                          className={`text-[15px] font-medium ${
                             isCompleted
-                              ? 'text-slate-400 line-through'
-                              : 'text-slate-900'
+                              ? 'text-[#949AB8] line-through'
+                              : 'text-[#1D213A]'
                           }`}
                         >
                           {entry.title}
                         </h3>
 
                         {isAiSlip && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-medium text-[#5B63F6]">
                             <Sparkles className="h-3 w-3" />
                             <span>AI Slip</span>
                           </span>
                         )}
 
                         <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${priorityMeta.badgeClass}`}
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${priorityMeta.badgeClass}`}
                         >
                           {priorityMeta.label}
                         </span>
 
                         {entry.category && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E9FA] bg-[#F7F8FF] px-2.5 py-0.5 text-[10px] font-medium text-[#596080]">
                             <span
                               className="h-2 w-2 rounded-full"
                               style={{ backgroundColor: entry.category.color }}
@@ -735,12 +741,12 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                       </div>
 
                       {entry.description && (
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="mt-1 text-sm text-[#596080]">
                           {entry.description}
                         </p>
                       )}
 
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-xs text-[#7D84A3]">
                         <span>วันที่: {entry.entryDate}</span>
                         {entry.dueDate && (
                           <span className="inline-flex items-center gap-1 font-medium text-amber-700">
@@ -752,9 +758,9 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     {displayAmount !== null && (
-                      <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-bold text-slate-800">
+                      <span className="whitespace-nowrap rounded-full bg-[#EEF0FF] px-3 py-1 text-xs font-medium tabular-nums text-[#4C54C7] sm:text-sm">
                         {formatBaht(displayAmount)}
                       </span>
                     )}
@@ -763,10 +769,10 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                       onClick={() => handleDeleteEntry(entry.id)}
                       disabled={isPending}
                       aria-label="ลบรายการ"
-                      className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#949AB8] transition hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50"
                     >
                       {isDeleteBusy ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-rose-600" />
+                        <Loader2 className="h-4 w-4 animate-spin text-rose-500" />
                       ) : (
                         <Trash2 className="h-4 w-4" />
                       )}
@@ -776,23 +782,23 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
 
                 {/* Progress & Sub-items */}
                 {hasSubItems && (
-                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                  <div className="mt-4 space-y-3 border-t border-[#ECEFFE] pt-4">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                      <div className="flex items-center justify-between text-xs font-medium text-[#596080]">
                         <span>
                           ความคืบหน้ารายการย่อย ({summary.completedCount}/
                           {summary.totalCount})
                         </span>
-                        <span className="font-bold text-indigo-700">
+                        <span className="font-medium tabular-nums text-[#5B63F6]">
                           {summary.progressPercent}%
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EEF0FF]">
                         <div
                           className={`h-full rounded-full transition-all ${
                             summary.progressPercent === 100
                               ? 'bg-emerald-500'
-                              : 'bg-indigo-600'
+                              : 'bg-gradient-to-r from-[#5E6BFF] to-[#9C6BFF]'
                           }`}
                           style={{ width: `${summary.progressPercent}%` }}
                         />
@@ -805,22 +811,22 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                         return (
                           <li key={item.id}>
                             <label
-                              className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm transition ${
+                              className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 text-sm transition ${
                                 item.isCompleted
-                                  ? 'border-emerald-100 bg-emerald-50/50 text-slate-500'
-                                  : 'border-slate-200/80 bg-slate-50/50 text-slate-800 hover:bg-slate-50'
+                                  ? 'border-emerald-100 bg-emerald-50/60 text-[#7D84A3]'
+                                  : 'border-[#ECEFFE] bg-[#F7F8FF] text-[#1D213A] hover:bg-[#EEF0FF]/70'
                               }`}
                             >
                               <span className="flex min-w-0 items-center gap-2.5">
                                 {isItemBusy ? (
-                                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-600" />
+                                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#5B63F6]" />
                                 ) : (
                                   <input
                                     type="checkbox"
                                     checked={item.isCompleted}
                                     onChange={() => handleToggleItem(item.id)}
                                     disabled={isPending}
-                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                    className="h-4 w-4 rounded border-[#C8CEFF] text-[#656CF6] focus:ring-[#7B6EF6]"
                                   />
                                 )}
                                 <span
@@ -831,14 +837,14 @@ export function EntriesClient({ entries, categories }: EntriesClientProps) {
                                   {item.title}
                                 </span>
                                 {item.quantity > 1 && (
-                                  <span className="shrink-0 rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#596080]">
                                     ×{item.quantity}
                                   </span>
                                 )}
                               </span>
 
                               {item.amount > 0 && (
-                                <span className="shrink-0 text-xs font-semibold text-slate-700">
+                                <span className="shrink-0 text-xs font-medium tabular-nums text-[#4C54C7]">
                                   {formatBaht(item.amount)}
                                 </span>
                               )}

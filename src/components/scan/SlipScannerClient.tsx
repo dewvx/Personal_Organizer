@@ -259,14 +259,14 @@ export function SlipScannerClient({
         : 'bg-rose-100 text-rose-700';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-5 lg:grid-cols-12">
       {/* Left: Upload & Image Preview */}
-      <div className="space-y-4 lg:col-span-5">
+      <div className="min-w-0 space-y-4 lg:col-span-5">
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30"
+          className="glass-card flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-[#C8CEFF] p-6 text-center transition hover:border-[#7B6EF6] hover:bg-white/95 active:scale-[0.99]"
         >
           <input
             ref={fileInputRef}
@@ -282,33 +282,33 @@ export function SlipScannerClient({
               <img
                 src={previewUrl}
                 alt="Slip preview"
-                className="mx-auto max-h-96 rounded-xl object-contain shadow-sm"
+                className="mx-auto max-h-96 rounded-2xl object-contain shadow-sm"
               />
-              <p className="text-xs font-medium text-indigo-600">
-                คลิกหรือลากรูปใหม่มาวางเพื่อสแกนอีกครั้ง
+              <p className="text-xs font-semibold text-[#5B63F6]">
+                แตะหรือลากรูปใหม่มาวางเพื่อสแกนอีกครั้ง
               </p>
             </div>
           ) : (
             <div className="py-10">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+              <div className="hero-gradient mx-auto flex h-14 w-14 items-center justify-center rounded-[20px]">
                 <Upload className="h-6 w-6" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-slate-800">
+              <p className="mt-4 text-sm font-medium text-[#1D213A]">
                 เลือกรูปสลิปโอนเงิน หรือใบเสร็จ
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                ลากมาวาง หรือคลิกเลือกไฟล์ (JPEG, PNG, WebP • ย่อขนาดอัตโนมัติ)
+              <p className="mt-1 text-xs text-[#7D84A3]">
+                ลากมาวาง หรือแตะเลือกไฟล์ (JPEG, PNG, WebP • ย่อขนาดอัตโนมัติ)
               </p>
             </div>
           )}
         </div>
 
         {scanning && (
-          <div className="flex items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-800">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
-            <div>
-              <p className="font-semibold">Gemini AI กำลังอ่านข้อมูลจากสลิป...</p>
-              <p className="text-xs text-indigo-600">
+          <div className="flex items-center gap-3 rounded-[22px] border border-[#DCE0FF] bg-[#EEF0FF]/90 p-4 text-sm text-[#4249B8] backdrop-blur-xl">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#5B63F6]" />
+            <div className="min-w-0">
+              <p className="font-medium">Gemini AI กำลังอ่านข้อมูลจากสลิป...</p>
+              <p className="text-xs text-[#6B72D6]">
                 กำลังแยกยอดเงิน วันที่ และจับคู่หมวดหมู่ให้อัตโนมัติ
               </p>
             </div>
@@ -316,7 +316,7 @@ export function SlipScannerClient({
         )}
 
         {error && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <div className="flex items-start gap-2.5 rounded-[22px] border border-rose-200 bg-rose-50/95 p-4 text-sm text-rose-700">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -324,30 +324,30 @@ export function SlipScannerClient({
       </div>
 
       {/* Right: AI Result Preview & Confirm Form */}
-      <div className="lg:col-span-7">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="min-w-0 lg:col-span-7">
+        <div className="glass-card p-5 sm:p-6">
           {savedTxId ? (
             <div className="py-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle2 className="h-7 w-7" />
               </div>
-              <h2 className="mt-4 text-lg font-bold text-slate-900">
+              <h2 className="mt-4 text-lg font-semibold text-[#1D213A]">
                 บันทึกรายการและอัปเดตยอดกระเป๋าเงินเรียบร้อย!
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 break-all text-xs text-[#7D84A3]">
                 รหัสธุรกรรม: <code className="font-mono text-xs">{savedTxId}</code>
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href="/dashboard"
-                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                  className="btn-primary inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 text-sm font-semibold"
                 >
                   กลับไปดูที่ Dashboard
                 </Link>
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#E3E6F8] bg-white px-4 py-2.5 text-sm font-semibold text-[#596080] transition hover:bg-[#F4F5FF]"
                 >
                   <RefreshCw className="h-4 w-4" />
                   <span>สแกนสลิปถัดไป</span>
@@ -355,26 +355,30 @@ export function SlipScannerClient({
               </div>
             </div>
           ) : !extraction ? (
-            <div className="py-16 text-center">
-              <Sparkles className="mx-auto h-10 w-10 text-indigo-300" />
-              <h2 className="mt-3 text-base font-semibold text-slate-800">
+            <div className="py-14 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF0FF] text-[#7B6EF6]">
+                <Sparkles className="h-7 w-7" />
+              </div>
+              <h2 className="mt-4 text-base font-semibold text-[#1D213A]">
                 รอรูปสลิปหรือใบเสร็จจากคุณ
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#7D84A3]">
                 เมื่ออัปโหลดแล้ว ข้อมูลที่ AI อ่านได้จะมาแสดงที่นี่ให้ตรวจสอบและกดยืนยัน
               </p>
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEFFE] pb-3">
                 <div className="flex items-center gap-2">
-                  <Receipt className="h-4 w-4 text-indigo-600" />
-                  <h2 className="text-base font-bold text-slate-900">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF0FF] text-[#5B63F6]">
+                    <Receipt className="h-4 w-4" />
+                  </div>
+                  <h2 className="text-base font-semibold text-[#1D213A]">
                     ตรวจสอบข้อมูลก่อนบันทึก
                   </h2>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
+                  <span className="rounded-full bg-[#EEF0FF] px-2.5 py-1 font-medium text-[#596080]">
                     {extraction.documentType}
                   </span>
                   <span className={`rounded-full px-2.5 py-1 font-semibold ${confidenceBadge}`}>
@@ -384,9 +388,9 @@ export function SlipScannerClient({
               </div>
 
               {duplicateWarning && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold">ตรวจพบสลิปที่อาจซ้ำกับรายการเดิมในระบบ</p>
                     <p className="mt-0.5">
                       {duplicateWarning.merchant || 'ไม่ระบุชื่อ'} • ฿
@@ -397,9 +401,9 @@ export function SlipScannerClient({
                 </div>
               )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     ประเภท
                   </label>
                   <select
@@ -407,7 +411,7 @@ export function SlipScannerClient({
                     onChange={(e) =>
                       setTransactionType(e.target.value as 'expense' | 'income')
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   >
                     <option value="expense">รายจ่าย (Expense)</option>
                     <option value="income">รายรับ (Income)</option>
@@ -415,7 +419,7 @@ export function SlipScannerClient({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     วันที่ทำรายการ
                   </label>
                   <input
@@ -423,14 +427,14 @@ export function SlipScannerClient({
                     required
                     value={transactionDate}
                     onChange={(e) => setTransactionDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   />
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     ร้านค้า / ผู้รับโอน
                   </label>
                   <input
@@ -438,12 +442,12 @@ export function SlipScannerClient({
                     required
                     value={merchant}
                     onChange={(e) => setMerchant(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     จำนวนเงิน (บาท)
                   </label>
                   <input
@@ -453,20 +457,20 @@ export function SlipScannerClient({
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base font-medium tabular-nums sm:text-sm"
                   />
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     หมวดหมู่ (AI แนะนำ)
                   </label>
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   >
                     <option value="">-- ไม่ระบุหมวดหมู่ --</option>
                     {categories.map((cat) => (
@@ -478,14 +482,14 @@ export function SlipScannerClient({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     กระเป๋าเงิน
                   </label>
                   <select
                     required
                     value={walletId}
                     onChange={(e) => setWalletId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   >
                     {wallets.map((w) => (
                       <option key={w.id} value={w.id}>
@@ -496,9 +500,9 @@ export function SlipScannerClient({
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     เลขอ้างอิงสลิป (Reference Code)
                   </label>
                   <input
@@ -506,46 +510,46 @@ export function SlipScannerClient({
                     value={referenceCode}
                     onChange={(e) => setReferenceCode(e.target.value)}
                     placeholder="ถ้ามี"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#596080]">
                     เหตุผลจาก AI / หมายเหตุ
                   </label>
                   <input
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                    className="soft-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                   />
                 </div>
               </div>
 
               {items.length > 0 && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-bold text-slate-700">
+                <div className="rounded-2xl border border-[#E6E9FA] bg-[#F7F8FF] p-3.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-[#1D213A]">
                       รายการสินค้าในใบเสร็จ ({items.length} รายการ)
                     </p>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-indigo-700">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B63F6]">
                       <input
                         type="checkbox"
                         checked={alsoCreateEntry}
                         onChange={(e) => setAlsoCreateEntry(e.target.checked)}
-                        className="rounded border-slate-300 text-indigo-600"
+                        className="h-4 w-4 rounded border-[#C8CEFF] text-[#656CF6]"
                       />
                       <span>สร้างรายการย่อย (Entry + Checklist) ด้วย</span>
                     </label>
                   </div>
-                  <ul className="space-y-1 text-xs text-slate-600">
+                  <ul className="space-y-1 text-xs text-[#596080]">
                     {items.map((item, idx) => (
-                      <li key={`${item.name}-${idx}`} className="flex justify-between">
-                        <span>
+                      <li key={`${item.name}-${idx}`} className="flex justify-between gap-2">
+                        <span className="truncate">
                           {item.name} × {item.quantity}
                         </span>
-                        <span className="font-medium">
+                        <span className="shrink-0 font-semibold tabular-nums text-[#1D213A]">
                           ฿{item.totalPrice.toLocaleString('th-TH')}
                         </span>
                       </li>
@@ -554,18 +558,18 @@ export function SlipScannerClient({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="min-h-[44px] rounded-2xl border border-[#E3E6F8] bg-white px-4 py-2.5 text-sm font-medium text-[#596080] transition hover:bg-[#F4F5FF]"
                 >
                   ล้างค่า
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  className="btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm font-medium"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   <span>{saving ? 'กำลังบันทึก...' : 'ยืนยันและบันทึก'}</span>

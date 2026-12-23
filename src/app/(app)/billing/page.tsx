@@ -40,12 +40,12 @@ export default async function BillingPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          แพ็กเกจ &amp; การชำระเงิน (Billing)
+        <h1 className="text-xl font-semibold tracking-tight text-[#1D213A] sm:text-2xl">
+          โควตา AI &amp; แพ็กเกจ
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-xs text-[#7D84A3] sm:text-sm">
           ตรวจสอบโควตาสแกนสลิป AI ประจำเดือน และอัปเกรดเป็น Pro ผ่าน Stripe Test Mode
         </p>
       </div>

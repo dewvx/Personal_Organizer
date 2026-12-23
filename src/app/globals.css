@@ -3,7 +3,49 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    background-color: #f4f5ff;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: #f4f5ff;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(124, 136, 255, 0.16) 0px, transparent 52%),
+      radial-gradient(at 100% 0%, rgba(176, 140, 255, 0.14) 0px, transparent 48%),
+      radial-gradient(at 50% 100%, rgba(255, 206, 186, 0.12) 0px, transparent 50%);
+    background-attachment: fixed;
+    color: #1d213a;
+    @apply font-normal antialiased;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply rounded-[24px] border border-white/90 bg-white/85 backdrop-blur-xl shadow-[0_8px_28px_rgba(99,107,255,0.08)];
+  }
+
+  .glass-row {
+    @apply rounded-[20px] border border-white/90 bg-white/90 shadow-[0_4px_16px_rgba(99,107,255,0.06)];
+  }
+
+  .soft-input {
+    @apply min-w-0 max-w-full rounded-2xl border border-[#E3E6F8] bg-[#F7F8FF] text-[#1D213A] placeholder:text-[#949AB8] outline-none transition focus:border-[#7B6EF6] focus:bg-white focus:ring-4 focus:ring-[#7B6EF6]/15;
+  }
+
+  .btn-primary {
+    @apply rounded-2xl bg-gradient-to-r from-[#616BFF] via-[#7A6BFF] to-[#946BFF] text-white shadow-[0_8px_20px_rgba(105,112,245,0.32)] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50;
+  }
+
+  .hero-gradient {
+    @apply bg-gradient-to-br from-[#5E6BFF] via-[#7B6DF6] to-[#9C6BFF] text-white shadow-[0_14px_34px_rgba(105,112,245,0.32)];
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

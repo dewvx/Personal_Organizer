@@ -42,13 +42,13 @@ export default async function ScanPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          สแกนสลิป / ใบเสร็จด้วย Gemini AI
+        <h1 className="text-xl font-semibold tracking-tight text-[#1D213A] sm:text-2xl">
+          สแกนสลิป / ใบเสร็จ AI
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          อัปโหลดรูปสลิปโอนเงินหรือใบเสร็จร้านค้า ระบบจะอ่านยอด วันที่ รายการสินค้า และแนะนำหมวดหมู่ให้อัตโนมัติ
+        <p className="mt-1 text-xs text-[#7D84A3] sm:text-sm">
+          อัปโหลดรูปสลิปโอนเงินหรือใบเสร็จร้านค้า ให้ Gemini AI อ่านยอด วันที่ และแนะนำหมวดหมู่ให้อัตโนมัติ
         </p>
       </div>
 
